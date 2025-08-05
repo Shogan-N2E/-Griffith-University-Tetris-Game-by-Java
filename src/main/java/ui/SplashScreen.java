@@ -1,13 +1,15 @@
 
 package ui;
 
+/* a sample to get the game start */
+
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javafx.scene.layout.Pane;
 
 public class SplashScreen {
-    private VBox root;
+    private final VBox root;
 
     public SplashScreen(Runnable onContinue) {
         Label label = new Label("Welcome to Tetris!");

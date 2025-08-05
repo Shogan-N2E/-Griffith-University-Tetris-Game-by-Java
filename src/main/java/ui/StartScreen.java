@@ -1,11 +1,13 @@
 package ui;
 
+/* a sample to get the game start */
+
 import javafx.scene.control.Button;
 import javafx.scene.layout.VBox;
 import javafx.scene.layout.Pane;
 
 public class StartScreen {
-    private VBox root;
+    private final VBox root;
 
     public StartScreen(Runnable onPlay, Runnable onConfig, Runnable onHighScore, Runnable onExit) {
         Button playBtn = new Button("Play");
