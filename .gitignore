@@ -12,6 +12,13 @@
 # Maven
 /target/
 
+# Maven local repository (optional, usually not needed to ignore)
+/.mvn/
+
+# Maven wrapper files (if you use mvnw)
+mvnw
+mvnw.cmd
+
 # IntelliJ IDEA
 .idea/
 *.iml
