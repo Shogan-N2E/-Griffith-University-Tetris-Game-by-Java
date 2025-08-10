@@ -2,12 +2,13 @@ package ui;
 
 import javafx.animation.FadeTransition;
 import javafx.animation.PauseTransition;
-import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
 import javafx.util.Duration;
+
 import java.net.URL;
 
 public class SplashScreen {
@@ -15,24 +16,28 @@ public class SplashScreen {
     private final Scene scene;
 
     /**
-     * Constructor accepts a callback Runnable to be executed after splash completes.
+     * Constructor accepts a Stage and a callback Runnable to be executed after splash completes.
      */
-    public SplashScreen(Runnable onFinished) {
+    public SplashScreen(Stage stage, Runnable onFinished) {
         URL imageUrl = getClass().getResource("/assets/images/splash.png");
         if (imageUrl == null) {
             throw new RuntimeException("Splash image not found at /assets/images/splash.png");
         }
-        //Load splash image from resources folder
+
+        // Load splash image
         ImageView logo = new ImageView(new Image(imageUrl.toExternalForm()));
         logo.setPreserveRatio(true);
-        logo.setFitWidth(393); // match splash width
 
         // Root container
         StackPane root = new StackPane(logo);
         root.setStyle("-fx-background-color: black;");
 
-        // Create scene with exact size
+        // Create scene and set initial size
         scene = new Scene(root, 393, 852);
+
+        // Bind image size to scene size for dynamic scaling
+        logo.fitWidthProperty().bind(scene.widthProperty());
+        logo.fitHeightProperty().bind(scene.heightProperty());
 
         // Fade in animation
         FadeTransition fadeIn = new FadeTransition(Duration.seconds(1.5), logo);
@@ -46,7 +51,6 @@ public class SplashScreen {
 
         // After fade in, wait, then fade out
         fadeIn.setOnFinished(e -> {
-            //wait 3.5 seconds before fade out
             PauseTransition wait = new PauseTransition(Duration.seconds(3.5));
             wait.setOnFinished(ev -> fadeOut.play());
             wait.play();
@@ -55,7 +59,7 @@ public class SplashScreen {
         // After fade out, show start screen
         fadeOut.setOnFinished(e -> onFinished.run());
 
-        // Start animations automatically
+        // Start animations
         fadeIn.play();
     }
 
@@ -63,7 +67,3 @@ public class SplashScreen {
         return scene;
     }
 }
-
-
-
-

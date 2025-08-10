@@ -47,6 +47,221 @@
 /* --- GameBoard --- */
 .playLabel {
     -fx-font-family: "Arial";
+    -fx-font-weight: bold;
+    -fx-font-size: 45px;
+    -fx-text-fill: #4CAF50;
+    -fx-padding: 0;
+}
+
+.authorLabel {
+    -fx-font-family: "Arial";
+    -fx-font-weight: bold;
+    -fx-font-size: 10px;
+    -fx-text-fill: white;
+    -fx-padding: 0;
+}
+
+.scoreLabel {
+    -fx-font-family: "Arial";
+    -fx-font-weight: bold;
+    -fx-font-size: 18px;
+    -fx-text-fill: white;
+    -fx-alignment: center-right;
+    -fx-padding: 0 50 0 0;
+}
+
+.backBtn {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+    -fx-background-color: #03A9F4;
+    -fx-padding: 5 30;
+    -fx-background-radius: 6px;
+    -fx-cursor: hand;
+    -fx-border-color: transparent;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 4, 0, 0, 2);
+}
+
+.backBtn:hover {
+    -fx-background-color: #29B6F6;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.7), 6, 0, 0, 3);
+}
+
+.gameCanvas {
+    -fx-background-color: pink;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 5, 0, 0, 1);
+}
+
+/* --- PauseOverlay --- */
+.pauseOverlay {
+    -fx-background-color: rgba(0, 0, 0, 0.5);
+    -fx-alignment: center;
+    -fx-padding: 20;
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.2), 10, 0, 0, 0);
+}
+
+.loadingView {
+    -fx-fit-width: 100px;
+    -fx-fit-height: 100px;
+}
+
+.messageLabel {
+    -fx-font-family: "Arial";
+    -fx-font-weight: bold;
+    -fx-font-size: 15px;
+    -fx-text-fill: black;
+}
+
+.yesBtn {
+    -fx-background-color: #4CAF50;
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-pref-width: 50px;
+    -fx-pref-height: 20px;
+    -fx-cursor: hand;
+}
+
+.yesBtn:hover {
+    -fx-background-color: #45A049;
+}
+
+.noBtn {
+    -fx-background-color: #f44336;
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-pref-width: 50px;
+    -fx-pref-height: 20px;
+    -fx-cursor: hand;
+}
+
+.noBtn:hover {
+    -fx-background-color: #D32F2F;
+}
+
+.dialogBox {
+    -fx-alignment: center;
+    -fx-padding: 20;
+    -fx-background-color: white;
+    -fx-background-radius: 10px;
+    -fx-border-color: gray;
+    -fx-border-radius: 10px;
+    -fx-max-width: 300px;
+    -fx-max-height: 150px;
+}
+
+.dialogContent {
+    -fx-alignment: center;
+    -fx-spacing: 15;
+}
+
+/* --- ConfigurationScreen --- */
+.configScreen {
+    -fx-alignment: center;
+    -fx-spacing: 15;
+    -fx-padding: 30;
+}
+
+.configLabel {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f0f0f0;
+}
+
+.configBtn {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-background-color: #607D8B;
+    -fx-text-fill: white;
+    -fx-padding: 8 25;
+    -fx-background-radius: 5px;
+    -fx-cursor: hand;
+}
+
+.configBtn:hover {
+    -fx-background-color: #78909C;
+}
+
+/* --- HighScoreScreen --- */
+.highScoreScreen {
+    -fx-alignment: center;
+    -fx-spacing: 10;
+    -fx-padding: 30;
+}
+
+.highScoreLabel {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFD700;
+}
+
+.scoreEntry {
+    -fx-font-size: 16px;
+    -fx-text-fill: white;
+    -fx-padding: 2 0;
+}
+
+/* Generic hover for buttons */
+.button:hover {
+    -fx-cursor: hand;
+    -fx-opacity: 0.85;
+}
+
+/* ScrollPane */
+.scrollPane {
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+/* --- General --- */
+.root {
+    -fx-font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    -fx-background-color: #121212;
+    -fx-text-fill: #f0f0f0;
+}
+
+.label {
+    -fx-text-fill: #f0f0f0;
+}
+
+/* --- SplashScreen --- */
+.splashScreen {
+    -fx-alignment: center;
+    -fx-background-color: #222;
+}
+
+.splashLogo {
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.75), 10, 0.5, 0, 0);
+}
+
+/* --- StartScreen --- */
+.startScreen {
+    -fx-alignment: center;
+    -fx-spacing: 20;
+    -fx-padding: 40;
+}
+
+.startBtn {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-background-color: #2979FF;
+    -fx-text-fill: white;
+    -fx-padding: 12 40;
+    -fx-background-radius: 8px;
+    -fx-cursor: hand;
+    -fx-border-color: transparent;
+    -fx-border-radius: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 5, 0, 0, 2);
+}
+
+.startBtn:hover {
+    -fx-background-color: #5393FF;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 7, 0, 0, 3);
+}
+
+/* --- GameBoard --- */
+.playLabel {
+    -fx-font-family: "Arial";
     -fx-font-weight: EXTRA_BOLD;
     -fx-font-size: 45px;
     -fx-text-fill: #4CAF50;

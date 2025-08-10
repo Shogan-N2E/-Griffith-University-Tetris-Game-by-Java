@@ -6,10 +6,10 @@ import javafx.scene.control.Button;
 import javafx.scene.layout.VBox;
 import javafx.scene.layout.Pane;
 
-public class StartScreen {
+public class MainScreen {
     private final VBox root;
 
-    public StartScreen(Runnable onPlay, Runnable onConfig, Runnable onHighScore, Runnable onExit) {
+    public MainScreen(Runnable onPlay, Runnable onConfig, Runnable onHighScore, Runnable onExit) {
         Button playBtn = new Button("Play");
         Button configBtn = new Button("Configuration");
         Button highScoreBtn = new Button("High Score");
