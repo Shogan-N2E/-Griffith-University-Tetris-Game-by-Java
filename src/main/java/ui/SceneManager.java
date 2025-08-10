@@ -14,6 +14,14 @@ public class SceneManager {
 
     private static Stage primaryStage;
 
+    // Helper method to apply CSS if file exists
+    private static void applyStyles(Scene scene) {
+        var cssUrl = SceneManager.class.getResource("/assets/css/style.css");
+        if (cssUrl != null) {
+            scene.getStylesheets().add(cssUrl.toExternalForm());
+        }
+    }
+
     // Shared InputHandler instance for use across different screens if needed
     private static final InputHandler inputHandler = new InputHandler();
 
@@ -56,6 +64,7 @@ public class SceneManager {
                 Platform::exit
         );
         Scene scene = new Scene(start.getRoot(), WIDTH, HEIGHT);
+        applyStyles(scene); //Apply CSS
         addInputHandlers(scene);
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - Main Menu");
@@ -76,6 +85,7 @@ public class SceneManager {
 
         GameBoard play = new GameBoard();
         Scene scene = new Scene(play.getRoot(), WIDTH, HEIGHT);
+        applyStyles(scene); //Apply CSS
         addInputHandlers(scene);
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - Play");
@@ -88,6 +98,7 @@ public class SceneManager {
     public static void showConfigurationScreen() {
         ConfigurationScreen config = new ConfigurationScreen(SceneManager::showStartScreen);
         Scene scene = new Scene(config.getRoot(), WIDTH, HEIGHT);
+        applyStyles(scene); //Apply CSS
         addInputHandlers(scene);
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - Configuration");
@@ -105,6 +116,7 @@ public class SceneManager {
     public static void showHighScoreScreen() {
         HighScoreScreen highScore = new HighScoreScreen(SceneManager::showStartScreen);
         Scene scene = new Scene(highScore.getRoot(), WIDTH, HEIGHT);
+        applyStyles(scene); //Apply CSS
         addInputHandlers(scene);
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - High Scores");
