@@ -2,6 +2,7 @@ package input;
 
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.event.EventHandler;
 import logic.Game;
 import logic.Tetromino;
 import ui.SceneManager;
@@ -287,5 +288,24 @@ public class InputHandler {
             System.out.println("Unknown key: " + key);
         }
     }
+
+    /**
+     * Get the key pressed handler for JavaFX scene
+     * @return EventHandler for key pressed
+     */
+    public EventHandler<KeyEvent> getKeyPressedHandler() {
+        return this::handleKeyPress;
+    }
+
+    /**
+     * Get the key released handler for JavaFX scene
+     * @return EventHandler for key released
+     */
+    public EventHandler<KeyEvent> getKeyReleasedHandler() {
+        return event -> {
+            // Optional: handle key release if needed
+        };
+    }
+
 }
 
