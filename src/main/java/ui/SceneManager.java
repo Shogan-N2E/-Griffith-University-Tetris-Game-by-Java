@@ -37,10 +37,9 @@ public class SceneManager {
      * Displays the splash screen.
      */
     public static void showSplashScreen() {
+        // Pass a callback to show start screen after splash
         SplashScreen splash = new SplashScreen(SceneManager::showStartScreen);
-        Scene scene = new Scene(splash.getRoot(), WIDTH, HEIGHT);
-        addInputHandlers(scene);
-        primaryStage.setScene(scene);
+        primaryStage.setScene(splash.getScene());
         primaryStage.setTitle("Tetris - Splash");
         primaryStage.show();
     }
