@@ -1,24 +1,146 @@
 package ui;
 
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
-import javafx.scene.layout.Pane;
+import javafx.geometry.Pos;
+import javafx.geometry.Insets;
+
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.scene.text.*;
+import java.util.function.Consumer;
 
 public class ConfigurationScreen {
-    private VBox root;
+    private final VBox root;
+
+    // Example settings state (can be linked to actual game settings)
+    private int fieldWidth = 10;  // default is 10 within 5-15
+    private int fieldHeight = 20; // default is 20 within 15-30
+    private int gameLevel = 1;    // default is 1 within 1-5
+    private boolean musicOn = true;
+    private boolean soundOn = true;
+    private boolean aiPlay = false;
+    private boolean extendMode = false;
 
     public ConfigurationScreen(Runnable onBack) {
-        Label label = new Label("Configuration (dummy data)");
-        Button backBtn = new Button("Back");
-        backBtn.setOnAction(e -> onBack.run());
+        // Title
+        Text title = new Text("Configuration");
+        title.getStyleClass().add("title-text");
 
-        root = new VBox(20, label, backBtn);
-        root.setStyle("-fx-alignment: center; -fx-padding: 50;");
+        // Field Width slider with value label on top
+        VBox fieldWidthBox = createSliderRow(
+                "Field Width (No. of cells):",
+                5, 15, fieldWidth,
+                val -> fieldWidth = val.intValue()
+        );
+
+        // Field Height slider with value label on top
+        VBox fieldHeightBox = createSliderRow(
+                "Field Height (No. of cells):",
+                15, 30, fieldHeight,
+                val -> fieldHeight = val.intValue()
+        );
+
+        // Game Level slider with value label on top
+        VBox gameLevelBox = createSliderRow(
+                "Game Level:",
+                1, 5, gameLevel,
+                val -> gameLevel = val.intValue()
+        );
+
+        // Music checkbox
+        HBox musicBox = createCheckboxRow("Music (On|Off):", musicOn, val -> musicOn = val);
+
+        // Sound Effect checkbox
+        HBox soundBox = createCheckboxRow("Sound Effect (On|Off):", soundOn, val -> soundOn = val);
+
+        // AI Play checkbox
+        HBox aiPlayBox = createCheckboxRow("AI Play (On|Off):", aiPlay, val -> aiPlay = val);
+
+        // Extend Mode checkbox
+        HBox extendBox = createCheckboxRow("Extend Mode (On|Off):", extendMode, val -> extendMode = val);
+
+        // Back button
+        Button backBtn = new Button("Back");
+        backBtn.getStyleClass().add("back-button");
+        backBtn.setOnAction(e -> {
+            // TODO: save settings if needed before going back
+            onBack.run();
+        });
+
+        // Layout
+        root = new VBox(10,
+                title,
+                fieldWidthBox,
+                fieldHeightBox,
+                gameLevelBox,
+                musicBox,
+                soundBox,
+                aiPlayBox,
+                extendBox,
+                backBtn
+        );
+        root.setAlignment(Pos.TOP_CENTER);
+        root.setPadding(new Insets(20, 30, 20, 30));
+        root.getStyleClass().add("config-screen");
+    }
+
+    private VBox createSliderRow(String labelText, int min, int max, int initial, java.util.function.Consumer<Number> onChange) {
+        Label label = new Label(labelText);
+        label.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
+
+        Slider slider = new Slider(min, max, initial);
+        slider.setShowTickLabels(false);
+        slider.setShowTickMarks(false);
+        slider.setPrefWidth(200);
+
+        Label minLabel = new Label(String.valueOf(min));
+        Label maxLabel = new Label(String.valueOf(max));
+        minLabel.setStyle("-fx-font-size: 12px;");
+        maxLabel.setStyle("-fx-font-size: 12px;");
+
+        Label valueLabel = new Label(String.valueOf(initial));
+        valueLabel.getStyleClass().add("slider-value-label");
+        valueLabel.setAlignment(Pos.CENTER);
+
+        slider.valueProperty().addListener((obs, oldVal, newVal) -> {
+            int intValue = newVal.intValue();
+            valueLabel.setText(String.valueOf(intValue));
+            onChange.accept(intValue);
+        });
+
+        VBox valueBox = new VBox(valueLabel);
+        valueBox.setAlignment(Pos.CENTER);
+
+        HBox sliderBox = new HBox(8, minLabel, slider, maxLabel);
+        sliderBox.setAlignment(Pos.CENTER_LEFT);
+
+        VBox vbox = new VBox(6, label, valueBox, sliderBox);
+        vbox.setAlignment(Pos.CENTER_LEFT);
+        vbox.setPadding(new Insets(0, 0, 20, 0));  // Bigger gap after each slider group
+
+        return vbox;
+    }
+
+    private HBox createCheckboxRow(String labelText, boolean initial, Consumer<Boolean> onChange) {
+        Label label = new Label(labelText);
+        label.getStyleClass().add("config-label");
+
+        CheckBox checkBox = new CheckBox();
+        checkBox.setSelected(initial);
+        checkBox.selectedProperty().addListener((obs, oldVal, newVal) -> onChange.accept(newVal));
+
+        Label statusLabel = new Label(initial ? "On" : "Off");
+        statusLabel.getStyleClass().add("config-label");
+
+        checkBox.selectedProperty().addListener((obs, oldVal, newVal) ->
+                statusLabel.setText(newVal ? "On" : "Off")
+        );
+
+        HBox row = new HBox(10, label, checkBox, statusLabel);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
     }
 
     public Pane getRoot() {
         return root;
     }
 }
-
