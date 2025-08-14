@@ -85,17 +85,17 @@ public class ConfigurationScreen {
 
     private VBox createSliderRow(String labelText, int min, int max, int initial, java.util.function.Consumer<Number> onChange) {
         Label label = new Label(labelText);
-        label.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
+        label.setStyle("-fx-font-weight: bold; -fx-font-size: 16px;");
 
         Slider slider = new Slider(min, max, initial);
         slider.setShowTickLabels(false);
         slider.setShowTickMarks(false);
-        slider.setPrefWidth(200);
+        slider.setPrefWidth(300);
 
         Label minLabel = new Label(String.valueOf(min));
         Label maxLabel = new Label(String.valueOf(max));
-        minLabel.setStyle("-fx-font-size: 12px;");
-        maxLabel.setStyle("-fx-font-size: 12px;");
+        minLabel.setStyle("-fx-font-size: 16px;");
+        maxLabel.setStyle("-fx-font-size: 16px;");
 
         Label valueLabel = new Label(String.valueOf(initial));
         valueLabel.getStyleClass().add("slider-value-label");

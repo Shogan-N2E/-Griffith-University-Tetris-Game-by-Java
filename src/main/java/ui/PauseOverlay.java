@@ -1,7 +1,5 @@
-
 package ui;
 
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -10,8 +8,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
+import javafx.scene.text.TextAlignment;
 
 public class PauseOverlay extends StackPane {
 
@@ -19,9 +16,12 @@ public class PauseOverlay extends StackPane {
         setVisible(false); // Initially hidden
 
         // Semi-transparent full background overlay
-        Rectangle background = new Rectangle(393, 852, Color.rgb(0, 0, 0, 0.5));
+        Rectangle background = new Rectangle();
+        background.setFill(Color.rgb(0, 0, 0, 0.5));
+        background.widthProperty().bind(widthProperty());
+        background.heightProperty().bind(heightProperty());
 
-        // Left side: loading image (pause animation)
+        // Left side: pause animation
         Image loadingImage = new Image(getClass().getResource("/assets/images/Pause.gif").toExternalForm());
         ImageView loadingView = new ImageView(loadingImage);
         loadingView.setFitWidth(100);
@@ -30,51 +30,39 @@ public class PauseOverlay extends StackPane {
 
         // Right side: message label
         Label messageLabel = new Label("Leave the game?");
-        messageLabel.getStyleClass().add("pauseMessageLabel");
-        messageLabel.setFont(Font.font("Arial", FontWeight.BOLD, 15));
-        messageLabel.setTextFill(Color.BLACK);
+        messageLabel.getStyleClass().add("pause-message-label");
+        messageLabel.setWrapText(true);
+        messageLabel.setTextAlignment(TextAlignment.CENTER);
+        messageLabel.setMaxWidth(360); // slightly smaller than dialog width
 
         // Yes button setup
         Button yesBtn = new Button("Yes");
-        yesBtn.getStyleClass().add("pauseYesButton");
-        yesBtn.setOnAction(e -> {
-            System.out.println("Main Menu");
-            onYes.run();  // Execute Yes callback
-        });
+        yesBtn.getStyleClass().add("pause-yes-button");
+        yesBtn.setOnAction(e -> onYes.run());
 
         // No button setup
         Button noBtn = new Button("No");
-        noBtn.getStyleClass().add("pauseNoButton");
-        noBtn.setOnAction(e -> onNo.run());  // Execute No callback
+        noBtn.getStyleClass().add("pause-no-button");
+        noBtn.setOnAction(e -> onNo.run());
 
-        // Buttons spacing and alignment
+        // Buttons layout
         HBox buttonBox = new HBox(20, yesBtn, noBtn);
         buttonBox.setAlignment(Pos.CENTER);
 
-        // Grouping message label and buttons vertically
+        // Message + buttons vertically
         VBox textBox = new VBox(20, messageLabel, buttonBox);
         textBox.setAlignment(Pos.CENTER);
 
-        // Layout image and text box side by side
+        // Layout image + text box horizontally
         HBox dialogContent = new HBox(15, loadingView, textBox);
         dialogContent.setAlignment(Pos.CENTER);
 
-        // Styling the small white dialog box
+        // Dialog box styling via CSS
         VBox dialogBox = new VBox(dialogContent);
+        dialogBox.getStyleClass().add("dialog-box");
         dialogBox.setAlignment(Pos.CENTER);
-        dialogBox.setPadding(new Insets(20));
-        dialogBox.setBackground(new Background(
-                new BackgroundFill(Color.WHITE, new CornerRadii(10), Insets.EMPTY)
-        ));
-        dialogBox.setBorder(new Border(
-                new BorderStroke(Color.GRAY, BorderStrokeStyle.SOLID, new CornerRadii(10), BorderWidths.DEFAULT)
-        ));
 
-        // Limit dialog size
-        dialogBox.setMaxWidth(300);
-        dialogBox.setMaxHeight(150);
-
-        // Add background overlay and dialog box to PauseOverlay StackPane
+        // Add background and dialog box to overlay
         getChildren().addAll(background, dialogBox);
         setAlignment(Pos.CENTER);
     }

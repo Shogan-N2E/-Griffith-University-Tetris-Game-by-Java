@@ -26,7 +26,7 @@ public class SceneManager {
     }
 
     // Original design resolution of the game UI
-    private static final double DESIGN_WIDTH = 393;
+    private static final double DESIGN_WIDTH = 600;
     private static final double DESIGN_HEIGHT = 852;
     private static final double ASPECT_RATIO = DESIGN_WIDTH / DESIGN_HEIGHT;
 
