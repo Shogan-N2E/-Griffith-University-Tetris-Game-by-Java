@@ -10,19 +10,19 @@ import javafx.scene.layout.*;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
 
 public class GameBoard {
     private static final int COLS = 10;
     private static final int ROWS = 20;
 
-    private static final double MAX_CANVAS_WIDTH = 216;
-    private static final double MAX_CANVAS_HEIGHT = 500;
+    private static final double MAX_CANVAS_WIDTH = 400;
+    private static final double MAX_CANVAS_HEIGHT = 600;
     private VBox root;
     private Canvas gameCanvas;
     private boolean[][] board = new boolean[ROWS][COLS];
     private PauseOverlay pauseOverlay;
+    private ControlPanel controlPanel;
 
     public GameBoard() {
         StackPane layer = new StackPane();
@@ -32,60 +32,65 @@ public class GameBoard {
         ImageView backgroundView = new ImageView(backgroundImage);
         backgroundView.setPreserveRatio(false);
         backgroundView.setEffect(new GaussianBlur(15));
+        backgroundView.getStyleClass().add("background-image");
+
+        // Bind background to fill window
+        backgroundView.fitWidthProperty().bind(layer.widthProperty());
+        backgroundView.fitHeightProperty().bind(layer.heightProperty());
+
         layer.getChildren().add(backgroundView);
 
-        Label playLabel = new Label("PLAY");
-        playLabel.getStyleClass().add("playLabel");
-        playLabel.setFont(Font.font("Arial", FontWeight.BOLD, 45));
-        playLabel.setTextFill(Color.GREEN);
+        // Labels
+        Text playText = new Text("PLAY");
+        playText.getStyleClass().add("play-label");
+        playText.setFill(Color.web("#4CAF50"));  // green fill
+        playText.setStroke(Color.WHITE);         // white outline
+        playText.setStrokeWidth(2);
 
         Label authorLabel = new Label("Author: PG1");
-        authorLabel.getStyleClass().add("authorLabel");
-        authorLabel.setFont(Font.font("Arial", FontWeight.BOLD, 10));
-        authorLabel.setTextFill(Color.WHITE);
+        authorLabel.getStyleClass().add("author-label");
 
-        Label scoreLabel = new Label("Score: 0");
-        scoreLabel.getStyleClass().add("scoreLabel");
-        scoreLabel.setFont(Font.font("Arial", FontWeight.BOLD, 18));
-        scoreLabel.setTextFill(Color.WHITE);
-        scoreLabel.setAlignment(Pos.CENTER_RIGHT);
-        scoreLabel.setMaxWidth(Double.MAX_VALUE);
-
-        // Initial canvas size - start with max allowed
+        // Canvas
         gameCanvas = new Canvas(MAX_CANVAS_WIDTH, MAX_CANVAS_HEIGHT);
+
+        // Wrap Canvas to apply background color via CSS
+        StackPane canvasWrapper = new StackPane(gameCanvas);
+        canvasWrapper.getStyleClass().add("game-canvas-wrapper");
+
+        gameCanvas.getStyleClass().add("game-canvas");
 
         drawGrid();
         drawBlocks();
 
+        // Control Panel (right side)
+        controlPanel = new ControlPanel();
+
+        // Back button
         Button backBtn = new Button("Back");
-        backBtn.getStyleClass().add("backButton");
+        backBtn.getStyleClass().add("back-button");
         backBtn.setOnAction(e -> SceneManager.showMainScreen());
 
+        // Pause overlay
         pauseOverlay = new PauseOverlay(
                 () -> SceneManager.showMainScreen(),
-                () -> {
-                    pauseOverlay.setVisible(false);
-                    System.out.println("Game resumed");
-                    // TODO: add resume logic
-                }
+                () -> pauseOverlay.setVisible(false)
         );
         pauseOverlay.setVisible(false);
 
-        VBox headerBox = new VBox(5, playLabel, scoreLabel);
-        headerBox.setAlignment(Pos.CENTER);
+        // Layout game + control panel side by side
+        HBox gameContent = new HBox(20, canvasWrapper, controlPanel);
+        gameContent.setAlignment(Pos.CENTER);
 
-        VBox gameBox = new VBox(0, scoreLabel, gameCanvas);
-        gameBox.setAlignment(Pos.CENTER);
-
-        VBox content = new VBox(50, headerBox, gameBox, backBtn, authorLabel);
-        content.setStyle("-fx-alignment: center; -fx-padding: 20;");
+        VBox content = new VBox(10, playText, gameContent, backBtn, authorLabel);
+        content.getStyleClass().add("gameboard-root");
 
         layer.getChildren().addAll(content, pauseOverlay);
 
-        // Listen to layer size changes (parent container)
+        // Listen to layer size changes
         layer.widthProperty().addListener((obs, oldW, newW) -> resizeCanvas(layer));
         layer.heightProperty().addListener((obs, oldH, newH) -> resizeCanvas(layer));
 
+        // Key events
         layer.setOnKeyPressed(e -> {
             switch (e.getCode()) {
                 case P -> pauseOverlay.setVisible(!pauseOverlay.isVisible());
@@ -104,27 +109,14 @@ public class GameBoard {
     }
 
     private void resizeCanvas(Pane layer) {
-        double availableWidth = layer.getWidth();
-        double availableHeight = layer.getHeight();
+        double availableWidth = layer.getWidth() / 2; // leave half for control panel
+        double availableHeight = layer.getHeight() - 100; // leave some padding for labels/buttons
 
-        if (availableWidth <= 0 || availableHeight <= 0) {
-            return; // Not ready yet
-        }
+        if (availableWidth <= 0 || availableHeight <= 0) return;
 
-        // Calculate max canvas size with 1:2 aspect ratio fitting into available size
-        double canvasWidth = availableWidth;
-        double canvasHeight = availableWidth * 2;
+        double canvasWidth = Math.min(availableWidth, MAX_CANVAS_WIDTH);
+        double canvasHeight = Math.min(canvasWidth * 2, Math.min(availableHeight, MAX_CANVAS_HEIGHT));
 
-        if (canvasHeight > availableHeight) {
-            canvasHeight = availableHeight;
-            canvasWidth = canvasHeight / 2;
-        }
-
-        // Clamp to max sizes so it doesn't get too big
-        canvasWidth = Math.min(canvasWidth, MAX_CANVAS_WIDTH);
-        canvasHeight = Math.min(canvasHeight, MAX_CANVAS_HEIGHT);
-
-        // Update canvas size only if changed
         if (gameCanvas.getWidth() != canvasWidth || gameCanvas.getHeight() != canvasHeight) {
             gameCanvas.setWidth(canvasWidth);
             gameCanvas.setHeight(canvasHeight);
@@ -140,9 +132,7 @@ public class GameBoard {
         GraphicsContext gc = gameCanvas.getGraphicsContext2D();
         gc.clearRect(0, 0, gameCanvas.getWidth(), gameCanvas.getHeight());
 
-        gc.setFill(Color.rgb(255, 192, 203)); // Pink background
-        gc.fillRect(0, 0, gameCanvas.getWidth(), gameCanvas.getHeight());
-
+        // Canvas background handled via wrapper CSS
         gc.setStroke(Color.DARKGRAY);
         gc.setLineWidth(1);
 
@@ -176,5 +166,9 @@ public class GameBoard {
     public void redraw() {
         drawGrid();
         drawBlocks();
+    }
+
+    public ControlPanel getControlPanel() {
+        return controlPanel;
     }
 }
