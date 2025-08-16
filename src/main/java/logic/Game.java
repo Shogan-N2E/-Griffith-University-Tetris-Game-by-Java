@@ -13,10 +13,10 @@ public class Game {
     private Timeline timeline;
     private final GameBoard gameBoard;
 
-    // Active Tetromino
     private Tetromino activePiece;
     private int pieceRow;
     private int pieceCol;
+    private boolean isPaused = false;
 
     public Game(GameBoard gameBoard) {
         this.gameBoard = gameBoard;
@@ -29,9 +29,7 @@ public class Game {
         scoreManager.reset();
         resetBoard();
         spawnPiece();
-
-        // Game loop
-        timeline = new Timeline(new KeyFrame(Duration.millis(500), event -> update()));
+        timeline = new Timeline(new KeyFrame(Duration.millis(500), e -> { if (!isPaused) update(); }));
         timeline.setCycleCount(Timeline.INDEFINITE);
         timeline.play();
     }
@@ -40,131 +38,90 @@ public class Game {
         activePiece = new Tetromino(Tetromino.Type.values()[(int) (Math.random() * 7)]);
         pieceRow = 0;
         pieceCol = COLS / 2 - 1;
+        if (!canMove(pieceRow, pieceCol)) {
+            stop();
+            gameBoard.getControlPanel().showMessage("Game Over!");
+        }
     }
 
     private void lockPiece() {
-        boolean[][] board = gameBoard.getBoard(); // get the locked pieces board
-
         for (int[] block : activePiece.getBlocks()) {
             int r = pieceRow + block[1];
             int c = pieceCol + block[0];
-
-            if (r >= 0 && r < board.length && c >= 0 && c < board[0].length) {
-                board[r][c] = true; // mark the cell as occupied
-            }
+            if (r >= 0 && r < ROWS && c >= 0 && c < COLS) board[r][c] = 1;
         }
 
-        System.out.println(activePiece.getType() + " locked at row " + pieceRow + ", col " + pieceCol);
+        boolean[][] boardCopy = new boolean[ROWS][COLS];
+        for (int r = 0; r < ROWS; r++)
+            for (int c = 0; c < COLS; c++)
+                boardCopy[r][c] = board[r][c] == 1;
+
+        gameBoard.mergeTetromino(activePiece, pieceRow, pieceCol);
+        clearFullLines();
+
+        if (isTopReached()) {
+            stop();
+            gameBoard.getControlPanel().showMessage("Game Over!");
+        }
+
         activePiece = null;
+        spawnPiece();
     }
 
-    public void moveCurrentPieceLeft() {
-        if (canMove(pieceRow, pieceCol - 1)) {
-            pieceCol--;
-            gameBoard.redraw(activePiece, pieceRow, pieceCol);
-        }
-    }
+    private void clearFullLines() {
+        int clearedCount = 0;
+        int[] clearedRows = new int[ROWS];
 
-    public void moveCurrentPieceRight() {
-        if (canMove(pieceRow, pieceCol + 1)) {
-            pieceCol++;
-            gameBoard.redraw(activePiece, pieceRow, pieceCol);
-        }
-    }
-
-    public void rotateCurrentPiece() {
-        if (activePiece == null)
-            return;
-
-        // Get the rotated shape
-        int[][] rotatedBlocks = activePiece.getRotatedBlocks();
-
-        // Check if rotated piece can fit in current position
-        boolean canRotate = true;
-        for (int[] block : rotatedBlocks) {
-            int r = pieceRow + block[1];
-            int c = pieceCol + block[0];
-
-            // Check bounds and collision with locked blocks
-            if (r < 0 || r >= ROWS || c < 0 || c >= COLS || board[r][c] == 1) {
-                canRotate = false;
-                break;
+        for (int r = ROWS - 1; r >= 0; r--) {
+            boolean full = true;
+            for (int c = 0; c < COLS; c++) if (board[r][c] == 0) { full = false; break; }
+            if (full) {
+                clearedRows[clearedCount++] = r;
+                for (int row = r; row > 0; row--) System.arraycopy(board[row - 1], 0, board[row], 0, COLS);
+                for (int c = 0; c < COLS; c++) board[0][c] = 0;
+                r++;
             }
         }
 
-        if (canRotate) {
-            activePiece.rotate();
-        }
-    }
+        if (clearedCount > 0) {
+            final int[] rowsCopy = new int[clearedCount];
+            System.arraycopy(clearedRows, 0, rowsCopy, 0, clearedCount);
+            final int finalClearedCount = clearedCount;
 
-    public void moveCurrentPieceDown() {
-        if (canMove(pieceRow, pieceCol + 1)) {
-            pieceRow++;
-            gameBoard.redraw(activePiece, pieceRow, pieceCol);
-        }
+            final boolean[][] boardCopy = new boolean[ROWS][COLS];
+            for (int r = 0; r < ROWS; r++)
+                for (int c = 0; c < COLS; c++)
+                    boardCopy[r][c] = board[r][c] == 1;
 
-    }
-
-    private boolean canMove(int targetRow, int targetCol) {
-        boolean[][] board = gameBoard.getBoard();
-        for (int[] block : activePiece.getBlocks()) {
-            int r = targetRow + block[1];
-            int c = targetCol + block[0];
-
-            // Check boundaries
-            if (c < 0 || c >= COLS || r < 0 || r >= ROWS) {
-                return false;
-            }
-
-            // Check collision with locked pieces
-            if (board[r][c]) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private void update() {
-        if (activePiece == null) {
-            spawnPiece();
+            gameBoard.flashClearedLines(rowsCopy, clearedCount, () -> {
+                scoreManager.addClearedLines(finalClearedCount);
+                gameBoard.setBoard(boardCopy);
+            });
         } else {
-            pieceRow++;
-
-            // Check bottom & locked piece collision
-            boolean collision = false;
-            boolean[][] board = gameBoard.getBoard();
-
-            for (int[] block : activePiece.getBlocks()) {
-                int r = pieceRow + block[1];
-                int c = pieceCol + block[0];
-
-                if (r >= ROWS || board[r][c]) {
-                    collision = true;
-                    break;
-                }
-            }
-
-            if (collision) {
-                pieceRow--;
-                lockPiece();
-                spawnPiece();
-            }
-        }
-
-        gameBoard.redraw(activePiece, pieceRow, pieceCol);
-    }
-
-    public void stop() {
-        if (timeline != null) {
-            timeline.stop();
+            final boolean[][] boardCopy = new boolean[ROWS][COLS];
+            for (int r = 0; r < ROWS; r++)
+                for (int c = 0; c < COLS; c++)
+                    boardCopy[r][c] = board[r][c] == 1;
+            gameBoard.setBoard(boardCopy);
         }
     }
 
-    private void resetBoard() {
-        for (int r = 0; r < ROWS; r++) {
-            for (int c = 0; c < COLS; c++) {
-                board[r][c] = 0;
-            }
-        }
-    }
+    private boolean isTopReached() { for (int c = 0; c < COLS; c++) if (board[0][c] == 1) return true; return false; }
+
+    public void moveTetrominoLeft() { if (activePiece == null || isPaused) return; if (canMove(pieceRow, pieceCol - 1)) pieceCol--; gameBoard.drawTetromino(activePiece, pieceRow, pieceCol); }
+    public void moveTetrominoRight() { if (activePiece == null || isPaused) return; if (canMove(pieceRow, pieceCol + 1)) pieceCol++; gameBoard.drawTetromino(activePiece, pieceRow, pieceCol); }
+    public void moveTetrominoDown() { if (activePiece == null || isPaused) return; if (canMove(pieceRow + 1, pieceCol)) pieceRow++; else lockPiece(); gameBoard.drawTetromino(activePiece, pieceRow, pieceCol); }
+    public void rotateTetromino() { if (activePiece == null || isPaused) return; int[][] rotated = activePiece.getRotatedBlocks(); boolean canRotate = true; for (int[] block : rotated) { int r = pieceRow + block[1]; int c = pieceCol + block[0]; if (r < 0 || r >= ROWS || c < 0 || c >= COLS || board[r][c] == 1) { canRotate = false; break; } } if (canRotate) activePiece.rotate(); gameBoard.drawTetromino(activePiece, pieceRow, pieceCol); }
+
+    private boolean canMove(int targetRow, int targetCol) { for (int[] block : activePiece.getBlocks()) { int r = targetRow + block[1]; int c = targetCol + block[0]; if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false; if (board[r][c] == 1) return false; } return true; }
+
+    private void update() { moveTetrominoDown(); }
+
+    public void togglePause() { isPaused = !isPaused; gameBoard.setPauseOverlayVisible(isPaused); if (!isPaused) gameBoard.getControlPanel().clearMessage(); }
+    public void pause() { isPaused = true; gameBoard.setPauseOverlayVisible(true); }
+    public void resume() { isPaused = false; gameBoard.setPauseOverlayVisible(false); gameBoard.getControlPanel().clearMessage(); }
+    public void stop() { if (timeline != null) timeline.stop(); }
+
+    private void resetBoard() { for (int r = 0; r < ROWS; r++) for (int c = 0; c < COLS; c++) board[r][c] = 0; }
+    public boolean isPaused() { return isPaused; }
 }
