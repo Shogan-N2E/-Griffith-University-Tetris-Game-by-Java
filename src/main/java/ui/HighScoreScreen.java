@@ -30,7 +30,7 @@ public class HighScoreScreen {
 
         for (int i = 1; i <= 10; i++) {
             HBox row = new HBox();
-            row.setSpacing(100);
+            row.setSpacing(60);
             row.setStyle("-fx-alignment: center;");
             Label p = new Label("Player" + i);
             p.getStyleClass().add("high-score-label");

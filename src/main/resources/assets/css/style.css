@@ -18,7 +18,7 @@
 .main-screen {
     -fx-alignment: center;
     -fx-spacing: 25;
-    -fx-padding: 40;
+    -fx-padding: 20;
 }
 
 /* --- Menu Buttons --- */
@@ -56,20 +56,14 @@
 
 /* --- Slider (Config) --- */
 .slider {
-    -fx-control-inner-background: pink;
+    -fx-control-inner-background: #fc0da5;
 }
 
 /* --- Checkbox (Config) --- */
 .check-box {
-    -fx-border-color: purple;
+    -fx-border-color: #0e7de6;
     -fx-border-width: 2;
     -fx-border-radius: 3;
-}
-
-/* --- Exit Dialog --- */
-.exit-dialog {
-    -fx-alignment: center;
-    -fx-spacing: 20;
 }
 
 /* --- Play Screen Labels --- */
@@ -148,7 +142,7 @@
     -fx-opacity: 0.6;
 }
 
-/* --- Pause Overlay --- */
+/* --- Pause Overlay and Exit dialog box)--- */
 .pause-overlay {
     -fx-background-color: rgba(0, 0, 0, 0.5);
     -fx-alignment: center;
@@ -217,6 +211,14 @@
     -fx-max-width: 360px;         /* slightly smaller than dialog box width */
 }
 
+.exit-dialog {
+    -fx-background-size: cover;
+    -fx-background-position: center;
+    -fx-background-repeat: no-repeat;
+    -fx-padding: 20;
+    -fx-alignment: center;
+}
+
 /* --- Configuration Screen --- */
 .config-screen {
     -fx-alignment: center;
@@ -225,13 +227,15 @@
 }
 
 .config-label {
-    -fx-font-size: 15px;
-    -fx-text-fill: #000000;
+    -fx-font-size: 20px;
+    -fx-text-fill: #f5710c;
+    -fx-font-weight: bold;
+    -fx-padding: 10, 10, 20, 10;
 }
 
 .slider-value-label {
     -fx-background-color: yellow;
-    -fx-text-fill: #47b364;
+    -fx-text-fill: red;
     -fx-font-size: 12px;
     -fx-alignment: center;
     -fx-min-width: 24px;
@@ -247,7 +251,7 @@
 .config-btn {
     -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-background-color: #607D8B;
+    -fx-background-color: #0df4fc;
     -fx-text-fill: white;
     -fx-padding: 8 25;
     -fx-background-radius: 5px;
