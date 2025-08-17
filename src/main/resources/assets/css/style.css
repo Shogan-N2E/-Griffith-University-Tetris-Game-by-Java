@@ -265,20 +265,34 @@
 .high-score-screen {
     -fx-alignment: center;
     -fx-spacing: 10;
-    -fx-padding: 30;
+    -fx-padding: 10;
 }
 
 .header-label {
     -fx-font-size: 22px;
     -fx-font-weight: bold;
     -fx-text-fill: #f205bf;
-    -fx-padding: 20;
+    -fx-padding: 10;
 }
 
 .high-score-label {
     -fx-font-size: 20px;
     -fx-text-fill: black;
-    -fx-padding: 0 0 15 0;
+    -fx-padding: 0 0 10 0;
+}
+
+.row-blue {
+    -fx-background-color: lightblue;
+    -fx-padding: 5;
+    -fx-border-color: black;
+    -fx-border-width: 1;
+}
+
+.row-green {
+    -fx-background-color: lightgreen;
+    -fx-padding: 5;
+    -fx-border-color: black;
+    -fx-border-width: 1;
 }
 
 /* --- Generic Button Hover --- */
