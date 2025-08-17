@@ -115,7 +115,7 @@ public class ConfigurationScreen {
 
         VBox vbox = new VBox(6, label, valueBox, sliderBox);
         vbox.setAlignment(Pos.CENTER_LEFT);
-        vbox.setPadding(new Insets(0, 0, 20, 0));  // Bigger gap after each slider group
+        vbox.setPadding(new Insets(0, 0, 25, 0));  // Bigger gap after each slider group
 
         return vbox;
     }

@@ -6,6 +6,7 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
+import javafx.scene.text.TextAlignment;
 
 /**
  * ControlPanel displays game information on the right side of the game board.
@@ -17,6 +18,10 @@ public class ControlPanel extends VBox {
     private Text scoreText;
     private Text levelText;
     private StackPane nextBlockPlaceholder;
+
+    // New for pause message
+    private StackPane messageOverlay;
+    private Text messageText;
 
     public ControlPanel() {
         getStyleClass().add("control-panel");
@@ -43,7 +48,17 @@ public class ControlPanel extends VBox {
         nextBlockPlaceholder.prefWidthProperty().bind(Bindings.divide(widthProperty(), 3));
         nextBlockPlaceholder.prefHeightProperty().bind(nextBlockPlaceholder.prefWidthProperty());
 
-        getChildren().addAll(nextBlockText, nextBlockPlaceholder, scoreText, levelText);
+        // Message overlay
+        messageOverlay = new StackPane();
+        messageOverlay.setPickOnBounds(false); // allows clicks to pass through
+        messageOverlay.setVisible(false);      // hidden by default
+        messageOverlay.setMouseTransparent(true);
+
+        messageText = createStyledText("", "paused-message");
+        messageText.setTextAlignment(TextAlignment.CENTER);
+        messageOverlay.getChildren().add(messageText);
+
+        getChildren().addAll(nextBlockText, nextBlockPlaceholder, scoreText, levelText, messageOverlay);
     }
 
     private Text createStyledText(String content, String styleClass) {
@@ -76,5 +91,17 @@ public class ControlPanel extends VBox {
     /** Updates the current level */
     public void setLevel(int level) {
         levelText.setText("Level: " + level);
+    }
+
+    /** Show floating pause message */
+    public void showMessage(String message) {
+        messageText.setText(message);
+        messageOverlay.setVisible(true);
+    }
+
+    /** Clear the floating pause message */
+    public void clearMessage() {
+        messageText.setText("");
+        messageOverlay.setVisible(false);
     }
 }
