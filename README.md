@@ -17,7 +17,7 @@ The game demonstrates object-oriented design, scene management, and user input h
 - High score display
 - Keyboard controls (left, right, down, rotate)
 
-## How to Build and Run
+## How to Build and Run the project with JavaFX 21 in IntelliJ
 
 ### Prerequisites
 
@@ -29,28 +29,31 @@ The game demonstrates object-oriented design, scene management, and user input h
 ### Steps
 
 1. Clone this repository:
-
    git clone https://github.com/cherry4049/PG1.git
-
 2. Open the project in IntelliJ IDEA.
-
-3. Build the project using Maven:
+3. Add JavaFX libraries to the module path
+4. Build the project using Maven:
    mvn clean install
-4. Run the application via the Main class (src/Main.java).
+5. Run the application via the Main class (src/main/java).
 
 ## How to Play
 
-- Use arrow keys for moving the Tetromino blocks:
+    The following keyboard controls are used to interact with the game during active gameplay:
 
-  - Left / Right: Move block horizontally
-  - Down: Speed up block falling
-  - Up or Space: Rotate the block
+    - Left Arrow (←) — Move the falling tetromino one block to the left
+    - Right Arrow (→) — Move the falling tetromino one block to the right
+    - Down Arrow (↓) — Soft drop: move the tetromino downward faster without instantly locking it
+    - Up Arrow (↑) — Rotate the tetromino clockwise
+    - Z key — Rotate the tetromino counter-clockwise (if supported)
+    - Spacebar — Hard drop: instantly drop the tetromino to the bottom and lock it
+    - P key — Pause or resume the game
+    - ESC key — Open the in-game pause menu or return to main menu
+    - M key — Toggle background music on/off
+    - + / - key — Increase or decrease game volume
+    - F11 key — Toggle fullscreen mode
+    - Enter key — Confirm selection in menu screens
 
-- Complete full horizontal rows to score points and increase levels.
-
-- Use the Pause button to pause and resume gameplay.
-
-- The game ends when blocks stack to the top of the grid.
+    The game ends when blocks stack to the top of the grid.
 
 ## Architecture Overview
 
@@ -80,16 +83,16 @@ If you wish to contribute:
 
     (List any bugs or limitations here if applicable)
 
-## Team
+## Team Members and Key Contributions
 
-    - Person A: Project coordination, scene management, score management
+    - Yuehui Chen: Project coordinator, project setup, integration lead, version control, merging branches, scene & score management
 
-    - Person B: UI design, start and configuration screens, styling
+    - Zhongyue Qiu: UI design, main screen, configuration screens, styling
 
-    - Person C: Gameplay UI, pause overlay, score display
+    - Hogeun Shin: Gameplay UI, pause overlay, score display
 
-    - Person D: Game logic, Tetromino implementation, high score screen
+    - Alexander Costello: Game logic, Tetromino implementation, high score screen
 
-    - Person E: Input handling, demo video, documentation
+    - Yibo Zhang: Input handling, demo video, documentation
 
 Thank you for trying out our Tetris game! Enjoy playing.
