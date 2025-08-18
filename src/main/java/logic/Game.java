@@ -62,10 +62,12 @@ public class Game {
         if (isTopReached()) {
             stop();
             gameBoard.getControlPanel().showMessage("Game Over!");
+            activePiece = null;
+        } else {
+            activePiece = null;
+            spawnPiece();
         }
 
-        activePiece = null;
-        spawnPiece();
     }
 
     private void clearFullLines() {
