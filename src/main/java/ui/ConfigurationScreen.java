@@ -5,6 +5,7 @@ import javafx.geometry.Insets;
 
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
 import javafx.scene.text.*;
 import java.util.function.Consumer;
 
@@ -66,8 +67,8 @@ public class ConfigurationScreen {
             onBack.run();
         });
 
-        // Layout
-        root = new VBox(10,
+        // Content box (all config items except Back)
+        VBox contentBox = new VBox(10,
                 title,
                 fieldWidthBox,
                 fieldHeightBox,
@@ -75,12 +76,18 @@ public class ConfigurationScreen {
                 musicBox,
                 soundBox,
                 aiPlayBox,
-                extendBox,
-                backBtn
+                extendBox
         );
+        contentBox.setAlignment(Pos.TOP_CENTER);
+
+        // Root layout: content + back button
+        root = new VBox(20, contentBox, backBtn);
         root.setAlignment(Pos.TOP_CENTER);
         root.setPadding(new Insets(20, 30, 20, 30));
         root.getStyleClass().add("config-screen");
+
+        // Add some spacing below content to push Back button down a bit
+        VBox.setMargin(contentBox, new Insets(0, 0, 40, 0));
     }
 
     private VBox createSliderRow(String labelText, int min, int max, int initial, java.util.function.Consumer<Number> onChange) {
@@ -111,11 +118,11 @@ public class ConfigurationScreen {
         valueBox.setAlignment(Pos.CENTER);
 
         HBox sliderBox = new HBox(8, minLabel, slider, maxLabel);
-        sliderBox.setAlignment(Pos.CENTER_LEFT);
+        sliderBox.setAlignment(Pos.CENTER);
 
         VBox vbox = new VBox(6, label, valueBox, sliderBox);
-        vbox.setAlignment(Pos.CENTER_LEFT);
-        vbox.setPadding(new Insets(0, 0, 20, 0));  // Bigger gap after each slider group
+        vbox.setAlignment(Pos.CENTER);
+        vbox.setPadding(new Insets(10, 0, 25, 0));  // Bigger gap after each slider group
 
         return vbox;
     }
@@ -128,7 +135,7 @@ public class ConfigurationScreen {
         checkBox.setSelected(initial);
         checkBox.selectedProperty().addListener((obs, oldVal, newVal) -> onChange.accept(newVal));
 
-        Label statusLabel = new Label(initial ? "On" : "Off");
+        Text statusLabel = new Text(initial ? "On" : "Off");
         statusLabel.getStyleClass().add("config-label");
 
         checkBox.selectedProperty().addListener((obs, oldVal, newVal) ->

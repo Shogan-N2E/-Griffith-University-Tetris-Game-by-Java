@@ -25,17 +25,11 @@ public class SceneManager {
         return inputHandler;
     }
 
-    // Original design resolution of the game UI
     private static final double DESIGN_WIDTH = 600;
     private static final double DESIGN_HEIGHT = 852;
     private static final double ASPECT_RATIO = DESIGN_WIDTH / DESIGN_HEIGHT;
-
-    // Flag to prevent splash screen showing multiple times
     private static boolean splashShown = false;
 
-    /**
-     * Initialize SceneManager and show splash screen or main screen.
-     */
     public static void init(Stage stage) {
         primaryStage = stage;
         primaryStage.setResizable(true);
@@ -49,22 +43,15 @@ public class SceneManager {
         }
 
         primaryStage.show();
-
         lockAspectRatio(primaryStage);
     }
 
-    /**
-     * Shows the splash screen.
-     */
     public static void showSplashScreen() {
         SplashScreen splash = new SplashScreen(primaryStage, SceneManager::showMainScreen);
         primaryStage.setScene(splash.getScene());
         fitStageToDesign(primaryStage);
     }
 
-    /**
-     * Shows the main menu screen.
-     */
     public static void showMainScreen() {
         MainScreen start = new MainScreen(
                 SceneManager::showPlayScreen,
@@ -84,15 +71,12 @@ public class SceneManager {
         inputHandler.setGameActive(false);
     }
 
-    /**
-     * Shows the game play screen.
-     */
     public static void showPlayScreen() {
-        Game game = new Game();
+        GameBoard play = new GameBoard();
+        Game game = new Game(play);  // Pass GameBoard to constructor
         inputHandler.setGame(game);
         inputHandler.setGameActive(true);
 
-        GameBoard play = new GameBoard();
         Scene scene = new Scene(play.getRoot());
         bindSceneToStage(scene, play.getRoot());
         applyStyles(scene);
@@ -100,11 +84,10 @@ public class SceneManager {
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - Play");
         fitStageToDesign(primaryStage);
+
+        game.start();
     }
 
-    /**
-     * Shows the configuration screen.
-     */
     public static void showConfigurationScreen() {
         ConfigurationScreen config = new ConfigurationScreen(SceneManager::showMainScreen);
         Scene scene = new Scene(config.getRoot());
@@ -119,9 +102,6 @@ public class SceneManager {
         inputHandler.setGameActive(false);
     }
 
-    /**
-     * Shows the high score screen.
-     */
     public static void showHighScoreScreen() {
         HighScoreScreen highScore = new HighScoreScreen(SceneManager::showMainScreen);
         Scene scene = new Scene(highScore.getRoot());
@@ -136,19 +116,16 @@ public class SceneManager {
         inputHandler.setGameActive(false);
     }
 
-    // Add key input handlers to scene
     private static void addInputHandlers(Scene scene) {
         scene.setOnKeyPressed(inputHandler.getKeyPressedHandler());
         scene.setOnKeyReleased(inputHandler.getKeyReleasedHandler());
     }
 
-    // Bind root pane size to stage size so UI resizes dynamically
     private static void bindSceneToStage(Scene scene, Pane root) {
         root.prefWidthProperty().bind(primaryStage.widthProperty());
         root.prefHeightProperty().bind(primaryStage.heightProperty());
     }
 
-    // Apply external CSS styles if available
     private static void applyStyles(Scene scene) {
         var cssUrl = SceneManager.class.getResource("/assets/css/style.css");
         if (cssUrl != null) {
@@ -156,28 +133,20 @@ public class SceneManager {
         }
     }
 
-    /**
-     * Scales and fits the stage size to design resolution, max 90% of screen size, maintaining aspect ratio.
-     */
     private static void fitStageToDesign(Stage stage) {
         Rectangle2D screenBounds = Screen.getPrimary().getVisualBounds();
-
         double maxWidth = screenBounds.getWidth() * 0.9;
         double maxHeight = screenBounds.getHeight() * 0.9;
 
         double scaleWidth = maxWidth / DESIGN_WIDTH;
         double scaleHeight = maxHeight / DESIGN_HEIGHT;
-
         double scale = Math.min(scaleWidth, scaleHeight);
-        scale = Math.min(scale, 1.0); // Don't upscale beyond design size
+        scale = Math.min(scale, 1.0);
 
         stage.setWidth(DESIGN_WIDTH * scale);
         stage.setHeight(DESIGN_HEIGHT * scale);
     }
 
-    /**
-     * Locks the window aspect ratio on resize to the original design ratio.
-     */
     private static void lockAspectRatio(Stage stage) {
         stage.widthProperty().addListener((obs, oldWidth, newWidth) -> {
             double newHeight = newWidth.doubleValue() / ASPECT_RATIO;
