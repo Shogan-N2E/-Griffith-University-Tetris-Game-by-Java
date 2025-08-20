@@ -12,6 +12,14 @@ import javafx.scene.text.TextAlignment;
 
 public class PauseOverlay extends StackPane {
 
+    // Flag to track if the game was paused via back button
+    private boolean pausedByBack = false;
+
+    // Getter for InputHandler to check back-button pause
+    public boolean isBackPaused() {
+        return pausedByBack;
+    }
+
     public PauseOverlay(Runnable onYes, Runnable onNo) {
         setVisible(false); // Initially hidden
 

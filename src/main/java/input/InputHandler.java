@@ -4,6 +4,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.event.EventHandler;
 import logic.Game;
+import ui.GameBoard;
 import ui.SceneManager;
 
 /**
@@ -13,6 +14,7 @@ import ui.SceneManager;
 public class InputHandler {
 
     private Game game;
+    private GameBoard gameBoard;
     private boolean isGameActive = false;
 
     // Game control constants
@@ -41,12 +43,22 @@ public class InputHandler {
         this.game = game;
     }
 
+    public void setGameBoard(GameBoard gameBoard) {
+        this.gameBoard = gameBoard;
+    }
+
     public void setGameActive(boolean active) {
         this.isGameActive = active;
     }
 
     public void handleKeyPress(KeyEvent event) {
         KeyCode keyCode = event.getCode();
+
+        // Block game input if Back paused
+        if (gameBoard != null && gameBoard.getPauseOverlay() != null && gameBoard.getPauseOverlay().isVisible()
+                && gameBoard.getPauseOverlay().isBackPaused()) {
+            return; // ignore all game keys
+        }
 
         if (isGameActive) {
             handleGameInput(keyCode);
@@ -66,8 +78,8 @@ public class InputHandler {
             case DOWN -> game.moveTetrominoDown();
             case UP -> game.rotateTetromino();
             case SPACE -> System.out.println("Drop tetromino pressed"); // optional
-            case P -> game.togglePause(); // <-- uses togglePause() to show/hide overlay
-            case ESCAPE -> game.pause();
+            case P -> game.togglePause(); // toggle pause overlay
+            case ESCAPE -> game.pause();   // pause game
             default -> { }
         }
     }
