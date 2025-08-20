@@ -76,9 +76,14 @@ If you wish to contribute:
     Follow Git best practices for commits and pull requests.
     Coordinate with the team lead for merges and reviews.
 
-## Known Issues
+### Known Issues
 
-    (List any bugs or limitations here if applicable)
+- **Back Button Pause Behavior:**  
+  Currently, pressing the Back button during gameplay will display the exit overlay but does **not** actually pause the tetromino drop. The "Game paused" message in the control panel is not shown to avoid misleading the user.  
+  This is a known limitation and may be revisited in a future update to implement full pause functionality when using the Back button.
+  
+- **Workaround for testers:**  
+  If you want to pause the game temporarily, use the **"P" key** during gameplay. This will correctly pause the tetromino and display the pause overlay.
 
 ## Team
 

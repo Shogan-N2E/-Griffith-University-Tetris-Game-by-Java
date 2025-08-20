@@ -1,46 +1,38 @@
 package ui;
 
 import javafx.geometry.Pos;
-import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.TextAlignment;
 
-public class ExitOverlay extends StackPane {
+public class ExitOverlay extends Pane {
+
+    private double dragOffsetX;
+    private double dragOffsetY;
 
     public ExitOverlay(Runnable onYes, Runnable onNo) {
         setVisible(false);
-        setPickOnBounds(true);
 
-        // Background (dim layer)
+        // Background dim layer
         Rectangle background = new Rectangle();
         background.setFill(Color.rgb(0, 0, 0, 0.5));
         background.widthProperty().bind(widthProperty());
         background.heightProperty().bind(heightProperty());
 
-        // Layer-level extra message (NOT inside dialog box)
-        Label overlayMessage = new Label("        Game Paused\n    Press 'Yes' to continue, 'No' to exit.");
-        overlayMessage.setStyle("-fx-text-fill: white; -fx-font-size: 24px; -fx-font-weight: bold;");
-        overlayMessage.setWrapText(true);
-        overlayMessage.setTextAlignment(TextAlignment.CENTER);
-        overlayMessage.setMaxWidth(420);
-        overlayMessage.setMouseTransparent(true);
-        StackPane.setAlignment(overlayMessage, Pos.TOP_CENTER);
-        StackPane.setMargin(overlayMessage, new Insets(250, -30, 0, 0));
-
-        // Dialog content (kept as-is)
-        Image loadingImage = new Image(getClass().getResource("/assets/images/Exit.gif").toExternalForm());
+        // Dialog content
+        Image loadingImage = new Image(getClass().getResource("/assets/images/Exit.png").toExternalForm());
         ImageView loadingView = new ImageView(loadingImage);
         loadingView.setFitWidth(100);
         loadingView.setFitHeight(100);
         loadingView.setPreserveRatio(true);
 
-        Label messageLabel = new Label("  Exit the Game?");
+        Label messageLabel = new Label("Are you sure to stop the Game?");
         messageLabel.getStyleClass().add("pause-message-label");
         messageLabel.setWrapText(true);
         messageLabel.setTextAlignment(TextAlignment.CENTER);
@@ -62,17 +54,23 @@ public class ExitOverlay extends StackPane {
 
         HBox dialogContent = new HBox(15, loadingView, textBox);
         dialogContent.setAlignment(Pos.CENTER);
+        dialogContent.setStyle("-fx-background-color: white; -fx-padding: 15; -fx-border-color: black; -fx-border-width: 2;");
 
-        VBox dialogBox = new VBox(dialogContent);
-        dialogBox.getStyleClass().add("dialog-box");
-        dialogBox.setAlignment(Pos.CENTER);
-
-        // Add to overlay: background → extra layer message → dialog
-        getChildren().addAll(background, overlayMessage, dialogBox);
-        setAlignment(Pos.CENTER);
-
-        visibleProperty().addListener((obs, was, isNow) -> {
-            if (isNow) requestFocus();
+        // Make dialog movable
+        dialogContent.setOnMousePressed((MouseEvent e) -> {
+            dragOffsetX = e.getSceneX() - dialogContent.getLayoutX();
+            dragOffsetY = e.getSceneY() - dialogContent.getLayoutY();
         });
+
+        dialogContent.setOnMouseDragged((MouseEvent e) -> {
+            dialogContent.setLayoutX(e.getSceneX() - dragOffsetX);
+            dialogContent.setLayoutY(e.getSceneY() - dragOffsetY);
+        });
+
+        getChildren().addAll(background, dialogContent);
+
+        // Initial position
+        dialogContent.setLayoutX(50);
+        dialogContent.setLayoutY(150);
     }
 }
