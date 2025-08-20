@@ -15,24 +15,34 @@ import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import logic.Tetromino;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.KeyCode;
 
 public class GameBoard {
+    // GAMEBOARD DIMENSIONS
     public static final int COLS = 10;
     public static final int ROWS = 20;
 
     private static final double MAX_CANVAS_WIDTH = 400;
     private static final double MAX_CANVAS_HEIGHT = 600;
-
+    // CORE UI ELEMENTS
     private VBox root;
     private Canvas gameCanvas;
-    private boolean[][] board = new boolean[ROWS][COLS]; // locked blocks
-    private boolean[][] tempBoard = new boolean[ROWS][COLS]; // current falling piece
-
+    // GAME STATE ARRAYS
+    private boolean[][] board = new boolean[ROWS][COLS];
+    private boolean[][] tempBoard = new boolean[ROWS][COLS];
+    // OVERLAYS AND CONTROL PANELS
     private PauseOverlay pauseOverlay;
     private ControlPanel controlPanel;
+    private ExitOverlay exitOverlay;
+    // STATE FLAGS
+    private boolean pausedByBack = false;
+    private StackPane layer;
+    private boolean isPaused = false;
+    private boolean restorePauseOverlayOnExitNo = false;
 
     public GameBoard() {
-        StackPane layer = new StackPane();
+        layer = new StackPane();
 
         // Background
         Image backgroundImage = new Image(getClass().getResource("/assets/images/PlayBackground.jpeg").toExternalForm());
@@ -67,15 +77,42 @@ public class GameBoard {
         // Back button
         Button backBtn = new Button("Back");
         backBtn.getStyleClass().add("back-button");
-        backBtn.setOnAction(e -> SceneManager.showMainScreen());
+        backBtn.setOnAction(e -> onBackPressed());
 
         // Pause overlay
         pauseOverlay = new PauseOverlay(
-                () -> SceneManager.showMainScreen(), // Yes
-                () -> { pauseOverlay.setVisible(false); controlPanel.showMessage("Game paused.\nPress \"P\" to resume."); } // No
+                () -> SceneManager.showMainScreen(),
+                () -> {
+                    pauseOverlay.setVisible(false);
+                    isPaused = true;
+                    controlPanel.showMessage("Game paused.\nPress \"P\" to resume.");
+                }
         );
         pauseOverlay.setVisible(false);
 
+        // Exit overlay
+        exitOverlay = new ExitOverlay(
+                () -> {
+                    exitOverlay.setVisible(false);
+                    SceneManager.showMainScreen();
+                },
+                () -> {
+                    exitOverlay.setVisible(false);
+                    if (pausedByBack) {
+                        layer.requestFocus();
+                        layer.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "P", "P", KeyCode.P, false, false, false, false));
+                        pausedByBack = false;
+                        isPaused = false;
+                    } else {
+                        if (restorePauseOverlayOnExitNo && pauseOverlay != null) {
+                            pauseOverlay.setVisible(true);
+                        }
+                    }
+                    restorePauseOverlayOnExitNo = false;
+                }
+        );
+        exitOverlay.setVisible(false);
+        // Assemble UI Layout
         StackPane controlPanelWrapper = new StackPane(controlPanel);
         controlPanelWrapper.getStyleClass().add("control-panel-wrapper");
 
@@ -85,15 +122,30 @@ public class GameBoard {
         VBox content = new VBox(10, playText, gameContent, backBtn, authorLabel);
         content.getStyleClass().add("gameboard-root");
 
-        layer.getChildren().addAll(content, pauseOverlay);
-
+        layer.getChildren().addAll(content, pauseOverlay, exitOverlay);
+        // Responsive resizing
         layer.widthProperty().addListener((obs, oldW, newW) -> resizeCanvas(layer));
         layer.heightProperty().addListener((obs, oldH, newH) -> resizeCanvas(layer));
 
         layer.setFocusTraversable(true);
         root = new VBox(layer);
     }
-
+    // BACK BUTTON HANDLING
+    private void onBackPressed() {
+        if (!isPaused) {
+            layer.requestFocus();
+            layer.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "P", "P", KeyCode.P, false, false, false, false));
+            pausedByBack = true;
+            isPaused = true;
+            restorePauseOverlayOnExitNo = false;
+        } else {
+            restorePauseOverlayOnExitNo = (pauseOverlay != null && pauseOverlay.isVisible());
+            if (pauseOverlay != null) pauseOverlay.setVisible(false);
+            pausedByBack = false;
+        }
+        exitOverlay.setVisible(true);
+    }
+    // CANVAS RESIZING
     private void resizeCanvas(Pane layer) {
         double availableWidth = layer.getWidth() / 2;
         double availableHeight = layer.getHeight() - 100;
@@ -106,10 +158,10 @@ public class GameBoard {
             redraw();
         }
     }
-
+    // PUBLIC GETTERS
     public Pane getRoot() { return root; }
     public ControlPanel getControlPanel() { return controlPanel; }
-
+    // RENDERING PIPELINE
     public void redraw() {
         GraphicsContext gc = gameCanvas.getGraphicsContext2D();
         gc.clearRect(0, 0, gameCanvas.getWidth(), gameCanvas.getHeight());
@@ -208,9 +260,14 @@ public class GameBoard {
         timeline.setOnFinished(e -> callback.run());
         timeline.play();
     }
-
+    // PAUSE CONTROL
     public void setPauseOverlayVisible(boolean visible) {
         if (pauseOverlay != null) pauseOverlay.setVisible(visible);
+        if (visible) {
+            isPaused = true;
+        } else {
+            isPaused = false;
+        }
     }
 
     public PauseOverlay getPauseOverlay() { return pauseOverlay; }
