@@ -14,39 +14,28 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
-import javafx.scene.input.KeyEvent;
-import javafx.scene.input.KeyCode;
+import logic.Game;
 import logic.Tetromino;
 
 public class GameBoard {
-    // GAMEBOARD DIMENSIONS
     public static final int COLS = 10;
     public static final int ROWS = 20;
-
     private static final double MAX_CANVAS_WIDTH = 400;
     private static final double MAX_CANVAS_HEIGHT = 600;
 
-    // CORE UI ELEMENTS
     private VBox root;
     private Canvas gameCanvas;
 
-    // GAME STATE ARRAYS
     private boolean[][] board = new boolean[ROWS][COLS];
     private boolean[][] tempBoard = new boolean[ROWS][COLS];
 
-    // OVERLAYS AND CONTROL PANELS
-    private PauseOverlay pauseOverlay;
     private ControlPanel controlPanel;
     private ExitOverlay exitOverlay;
 
-    // STATE FLAGS
-    private boolean pausedByBack = false;
-    private boolean isPaused = false;
-
     private StackPane layer;
 
-    // GAME LOOP
-    private Timeline gameTimeline;
+    private Game game;
+    private boolean pausedByBack = false;
 
     public GameBoard() {
         layer = new StackPane();
@@ -86,17 +75,6 @@ public class GameBoard {
         backBtn.getStyleClass().add("back-button");
         backBtn.setOnAction(e -> onBackPressed());
 
-        // Pause overlay
-        pauseOverlay = new PauseOverlay(
-                () -> SceneManager.showMainScreen(),
-                () -> {
-                    pauseOverlay.setVisible(false);
-                    isPaused = true;
-                    controlPanel.showMessage("Game paused.\nPress \"P\" to continue.");
-                }
-        );
-        pauseOverlay.setVisible(false);
-
         // Exit overlay
         exitOverlay = new ExitOverlay(
                 () -> {
@@ -105,19 +83,16 @@ public class GameBoard {
                 },
                 () -> {
                     exitOverlay.setVisible(false);
-                    if (pausedByBack) {
-                        // Resume game if Back paused
-                        isPaused = false;
+                    if (pausedByBack && game != null) {
+                        // Resume game if Back caused the pause
+                        game.resumeGame();
                         pausedByBack = false;
-                        controlPanel.clearMessage();
-                        if (gameTimeline != null) gameTimeline.play();
                     }
-                    // Else, keep pause overlay visible if paused via P key
+                    // Else, keep paused if P key paused
                 }
         );
         exitOverlay.setVisible(false);
 
-        // Make Exit dialog movable
         enableExitDrag();
 
         // Assemble UI Layout
@@ -130,7 +105,7 @@ public class GameBoard {
         VBox content = new VBox(10, playText, gameContent, backBtn, authorLabel);
         content.getStyleClass().add("gameboard-root");
 
-        layer.getChildren().addAll(content, pauseOverlay, exitOverlay);
+        layer.getChildren().addAll(content, exitOverlay);
 
         // Responsive resizing
         layer.widthProperty().addListener((obs, oldW, newW) -> resizeCanvas(layer));
@@ -138,26 +113,27 @@ public class GameBoard {
 
         layer.setFocusTraversable(true);
         root = new VBox(layer);
+    }
 
-        // Initialize game timeline (example: falling blocks tick every 0.5 sec)
-        gameTimeline = new Timeline(new KeyFrame(Duration.millis(500), e -> gameTick()));
-        gameTimeline.setCycleCount(Timeline.INDEFINITE);
-        gameTimeline.play();
+    public void setGame(Game game) {
+        this.game = game;
     }
 
     /** BACK BUTTON HANDLING */
     private void onBackPressed() {
-        if (!isPaused) {
-            // Game is playing: pause it
-            isPaused = true;
-            pausedByBack = true;
+        if (game == null) return;
 
-            // Pause the main game loop
-            if (gameTimeline != null) {
-                gameTimeline.pause();
-            }
+        if (game.isGameOver()) {
+            // Game over → go straight to main screen
+            SceneManager.showMainScreen();
+            return;
+        }
+
+        if (!game.isPaused()) {
+            // Game is playing: pause via Game class
+            game.pauseGame(true); // true = paused by Back button
+            pausedByBack = true;
         } else {
-            // Already paused via P key: do not alter paused state
             pausedByBack = false;
         }
 
@@ -179,7 +155,10 @@ public class GameBoard {
         });
     }
 
-    private class Delta { double x, y; }
+    /** Drag delta helper for Exit dialog */
+    private class Delta {
+        double x, y;
+    }
 
     /** CANVAS RESIZING */
     private void resizeCanvas(Pane layer) {
@@ -196,7 +175,7 @@ public class GameBoard {
     }
 
     /** PUBLIC GETTERS */
-    public Pane getRoot() { return root; }
+    public VBox getRoot() { return root; }
     public ControlPanel getControlPanel() { return controlPanel; }
 
     /** RENDERING PIPELINE */
@@ -236,19 +215,6 @@ public class GameBoard {
         for (int r = 0; r < ROWS; r++)
             for (int c = 0; c < COLS; c++)
                 if (tempBoard[r][c]) gc.fillRect(c * cellWidth + 1, r * cellHeight + 1, cellWidth - 2, cellHeight - 2);
-    }
-
-    /** Example game tick (update game state) */
-    private void gameTick() {
-        if (isPaused) {
-            // Game is paused, do nothing
-            System.out.println("[GameTick] Paused"); // Debug
-            return;
-        }
-        // Game is running
-        System.out.println("[GameTick] Running"); // DEBUG
-
-        // TODO: insert falling block logic here
     }
 
     /** Board manipulation */
@@ -307,18 +273,5 @@ public class GameBoard {
         }
         timeline.setOnFinished(e -> callback.run());
         timeline.play();
-    }
-
-    /** PAUSE CONTROL */
-    public void setPauseOverlayVisible(boolean visible) {
-        if (pauseOverlay != null) pauseOverlay.setVisible(visible);
-        isPaused = visible;
-    }
-
-    public PauseOverlay getPauseOverlay() { return pauseOverlay; }
-
-    /** Returns true if the game is currently paused (including Back button pause) */
-    public boolean isPaused() {
-        return isPaused;
     }
 }

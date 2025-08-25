@@ -26,7 +26,7 @@ public class ExitOverlay extends Pane {
         background.heightProperty().bind(heightProperty());
 
         // Dialog content
-        Image loadingImage = new Image(getClass().getResource("/assets/images/Exit.png").toExternalForm());
+        Image loadingImage = new Image(getClass().getResource("/assets/images/Exit.gif").toExternalForm());
         ImageView loadingView = new ImageView(loadingImage);
         loadingView.setFitWidth(100);
         loadingView.setFitHeight(100);
