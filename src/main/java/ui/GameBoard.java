@@ -14,35 +14,27 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
-import javafx.scene.input.KeyEvent;
-import javafx.scene.input.KeyCode;
 import logic.Game;
 import logic.Tetromino;
 
 public class GameBoard {
-    // GAMEBOARD DIMENSIONS
     public static final int COLS = 10;
     public static final int ROWS = 20;
-
     private static final double MAX_CANVAS_WIDTH = 400;
     private static final double MAX_CANVAS_HEIGHT = 600;
 
-    // CORE UI ELEMENTS
     private VBox root;
     private Canvas gameCanvas;
 
-    // GAME STATE ARRAYS
     private boolean[][] board = new boolean[ROWS][COLS];
     private boolean[][] tempBoard = new boolean[ROWS][COLS];
 
-    // CONTROL PANEL AND EXIT DIALOG
     private ControlPanel controlPanel;
     private ExitOverlay exitOverlay;
 
     private StackPane layer;
 
     private Game game;
-
     private boolean pausedByBack = false;
 
     public GameBoard() {
@@ -101,7 +93,6 @@ public class GameBoard {
         );
         exitOverlay.setVisible(false);
 
-        // Make Exit dialog movable
         enableExitDrag();
 
         // Assemble UI Layout
@@ -130,7 +121,15 @@ public class GameBoard {
 
     /** BACK BUTTON HANDLING */
     private void onBackPressed() {
-        if (game != null && !game.isPaused()) {
+        if (game == null) return;
+
+        if (game.isGameOver()) {
+            // Game over → go straight to main screen
+            SceneManager.showMainScreen();
+            return;
+        }
+
+        if (!game.isPaused()) {
             // Game is playing: pause via Game class
             game.pauseGame(true); // true = paused by Back button
             pausedByBack = true;
@@ -156,7 +155,10 @@ public class GameBoard {
         });
     }
 
-    private class Delta { double x, y; }
+    /** Drag delta helper for Exit dialog */
+    private class Delta {
+        double x, y;
+    }
 
     /** CANVAS RESIZING */
     private void resizeCanvas(Pane layer) {
@@ -173,7 +175,7 @@ public class GameBoard {
     }
 
     /** PUBLIC GETTERS */
-    public Pane getRoot() { return root; }
+    public VBox getRoot() { return root; }
     public ControlPanel getControlPanel() { return controlPanel; }
 
     /** RENDERING PIPELINE */
