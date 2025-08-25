@@ -29,7 +29,9 @@ public class Game {
         scoreManager.reset();
         resetBoard();
         spawnPiece();
-        timeline = new Timeline(new KeyFrame(Duration.millis(500), e -> { if (!isPaused) update(); }));
+        timeline = new Timeline(new KeyFrame(Duration.millis(500), e -> {
+            if (!isPaused) update();
+        }));
         timeline.setCycleCount(Timeline.INDEFINITE);
         timeline.play();
     }
@@ -67,7 +69,6 @@ public class Game {
             activePiece = null;
             spawnPiece();
         }
-
     }
 
     private void clearFullLines() {
@@ -108,22 +109,75 @@ public class Game {
         }
     }
 
-    private boolean isTopReached() { for (int c = 0; c < COLS; c++) if (board[0][c] == 1) return true; return false; }
+    private boolean isTopReached() {
+        for (int c = 0; c < COLS; c++) if (board[0][c] == 1) return true;
+        return false;
+    }
 
-    public void moveTetrominoLeft() { if (activePiece == null || isPaused) return; if (canMove(pieceRow, pieceCol - 1)) pieceCol--; gameBoard.drawTetromino(activePiece, pieceRow, pieceCol); }
-    public void moveTetrominoRight() { if (activePiece == null || isPaused) return; if (canMove(pieceRow, pieceCol + 1)) pieceCol++; gameBoard.drawTetromino(activePiece, pieceRow, pieceCol); }
-    public void moveTetrominoDown() { if (activePiece == null || isPaused) return; if (canMove(pieceRow + 1, pieceCol)) pieceRow++; else lockPiece(); gameBoard.drawTetromino(activePiece, pieceRow, pieceCol); }
-    public void rotateTetromino() { if (activePiece == null || isPaused) return; int[][] rotated = activePiece.getRotatedBlocks(); boolean canRotate = true; for (int[] block : rotated) { int r = pieceRow + block[1]; int c = pieceCol + block[0]; if (r < 0 || r >= ROWS || c < 0 || c >= COLS || board[r][c] == 1) { canRotate = false; break; } } if (canRotate) activePiece.rotate(); gameBoard.drawTetromino(activePiece, pieceRow, pieceCol); }
+    // Movement methods
+    public void moveTetrominoLeft() {
+        if (activePiece == null || isPaused) return;
+        if (canMove(pieceRow, pieceCol - 1)) pieceCol--;
+        gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
+    }
+    public void moveTetrominoRight() {
+        if (activePiece == null || isPaused) return;
+        if (canMove(pieceRow, pieceCol + 1)) pieceCol++;
+        gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
+    }
+    public void moveTetrominoDown() {
+        if (activePiece == null || isPaused) return;
+        if (canMove(pieceRow + 1, pieceCol)) pieceRow++;
+        else lockPiece();
+        gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
+    }
+    public void rotateTetromino() {
+        if (activePiece == null || isPaused) return;
+        int[][] rotated = activePiece.getRotatedBlocks();
+        boolean canRotate = true;
+        for (int[] block : rotated) {
+            int r = pieceRow + block[1];
+            int c = pieceCol + block[0];
+            if (r < 0 || r >= ROWS || c < 0 || c >= COLS || board[r][c] == 1) {
+                canRotate = false; break;
+            }
+        }
+        if (canRotate) activePiece.rotate();
+        gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
+    }
 
-    private boolean canMove(int targetRow, int targetCol) { for (int[] block : activePiece.getBlocks()) { int r = targetRow + block[1]; int c = targetCol + block[0]; if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false; if (board[r][c] == 1) return false; } return true; }
+    private boolean canMove(int targetRow, int targetCol) {
+        for (int[] block : activePiece.getBlocks()) {
+            int r = targetRow + block[1];
+            int c = targetCol + block[0];
+            if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false;
+            if (board[r][c] == 1) return false;
+        }
+        return true;
+    }
 
     private void update() { moveTetrominoDown(); }
 
-    public void togglePause() { isPaused = !isPaused; gameBoard.setPauseOverlayVisible(isPaused); if (!isPaused) gameBoard.getControlPanel().clearMessage(); }
-    public void pause() { isPaused = true; gameBoard.setPauseOverlayVisible(true); }
-    public void resume() { isPaused = false; gameBoard.setPauseOverlayVisible(false); gameBoard.getControlPanel().clearMessage(); }
+    // ✅ Pause / Resume methods
+    public void pauseGame(boolean byBackButton) {
+        isPaused = true;
+        if (timeline != null) timeline.pause();
+        gameBoard.getControlPanel().showMessage("Game paused.\nPress \"P\" to continue.");
+    }
+
+    public void resumeGame() {
+        isPaused = false;
+        if (timeline != null) timeline.play();
+        gameBoard.getControlPanel().clearMessage();
+    }
+
     public void stop() { if (timeline != null) timeline.stop(); }
 
-    private void resetBoard() { for (int r = 0; r < ROWS; r++) for (int c = 0; c < COLS; c++) board[r][c] = 0; }
+    private void resetBoard() {
+        for (int r = 0; r < ROWS; r++)
+            for (int c = 0; c < COLS; c++)
+                board[r][c] = 0;
+    }
+
     public boolean isPaused() { return isPaused; }
 }
