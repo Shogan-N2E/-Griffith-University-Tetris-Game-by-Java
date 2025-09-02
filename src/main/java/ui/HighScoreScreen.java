@@ -6,10 +6,16 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.layout.Pane;
 import javafx.geometry.Pos;
+import logic.Score;
+import util.ScoreComparator;
+import java.util.List;
+import java.util.ArrayList;
 
-// Define a record to hold player + score
-record HighScore(String player, int score) {}
-
+/**
+ * Placeholder HighScoreScreen.
+ * TODO: Replace sample data with real Score objects from ScoreDisplay/Score.json
+ * TODO: Sort scores using ScoreComparator
+ */
 public class HighScoreScreen extends ScreenBase {
     private VBox root;
 
@@ -21,8 +27,8 @@ public class HighScoreScreen extends ScreenBase {
         // Header
         HBox header = new HBox();
         header.setSpacing(30);
-
         header.setAlignment(Pos.CENTER);
+
         Label playerHeader = new Label("Player");
         playerHeader.getStyleClass().add("header-label");
         playerHeader.setPrefWidth(120);
@@ -34,31 +40,32 @@ public class HighScoreScreen extends ScreenBase {
 
         header.getChildren().addAll(playerHeader, scoreHeader);
 
-        // High score data using record
-        HighScore[] highScores = new HighScore[10];
-        for (int i = 0; i < highScores.length; i++) {
-            highScores[i] = new HighScore("Player" + (i + 1), 1000 - (i * 100));
+        // Placeholder scores
+        List<Score> topScores = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            topScores.add(new Score("Player" + (i + 1), 1000 - (i * 100), 1)); // TODO: replace 1 with real level
         }
+        // TODO: load real scores from ScoreDisplay/Score.json
+        // TODO: sort using ScoreComparator
+        topScores.sort(new ScoreComparator());
 
         // Scores container
         VBox scores = new VBox(5);
         scores.setAlignment(Pos.CENTER);
 
         // Add rows with alternating colors
-        for (int i = 0; i < highScores.length; i++) {
-            HighScore hs = highScores[i]; // assume HighScore is a record
+        for (int i = 0; i < topScores.size(); i++) {
+            Score s = topScores.get(i);
             HBox row = new HBox();
             row.setSpacing(10);
             row.setAlignment(Pos.CENTER);
-
-            // Alternate row colors
             row.getStyleClass().add(i % 2 == 0 ? "row-blue" : "row-green");
 
-            Label playerLabel = new Label(hs.player());
+            Label playerLabel = new Label(s.getName());
             playerLabel.getStyleClass().add("high-score-label");
             playerLabel.setPrefWidth(120);
 
-            Label scoreLabel = new Label(String.valueOf(hs.score()));
+            Label scoreLabel = new Label(String.valueOf(s.getScore()));
             scoreLabel.getStyleClass().add("high-score-label");
             scoreLabel.setPrefWidth(120);
             scoreLabel.setAlignment(Pos.CENTER);
