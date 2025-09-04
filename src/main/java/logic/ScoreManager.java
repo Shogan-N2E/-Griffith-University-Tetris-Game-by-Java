@@ -1,88 +1,52 @@
 package logic;
 
 /**
- * ScoreManager tracks the player's score and level during the game.
- * It provides methods to add points, get current score and level,
- * and increase level based on game progress.
+ * ScoreManager handles scoring and line clearing for multiple players.
+ * Supports 2-player mode (can be extended).
+ * Scoring rules:
+ * 1 line: 100, 2 lines: 300, 3 lines: 600, 4 lines: 1000
  */
 public class ScoreManager {
 
-    private int score;
-    private int level;
-    private int linesCleared;  // Track total cleared lines for level-up logic
+    private static final int PLAYER_COUNT = 2;
+    private final int[] scores = new int[PLAYER_COUNT];
+    private final int[] linesCleared = new int[PLAYER_COUNT];
 
-    // Constants for scoring (can be adjusted)
-    private static final int POINTS_PER_LINE = 100;
-    private static final int LINES_PER_LEVEL = 10;
+    /** --- Add cleared lines for a player --- */
+    public void addClearedLines(int playerIndex, int lines) {
+        if (playerIndex < 0 || playerIndex >= PLAYER_COUNT) return;
 
-    /**
-     * Constructor initializes score, level, and cleared lines.
-     */
-    public ScoreManager() {
-        this.score = 0;
-        this.level = 1;
-        this.linesCleared = 0;
+        linesCleared[playerIndex] += lines;
+        scores[playerIndex] += calculateScore(lines);
     }
 
-    /**
-     * Adds points to the current score.
-     * @param points Number of points to add.
-     */
-    public void addScore(int points) {
-        score += points;
+    /** --- Calculate score based on lines cleared at once --- */
+    private int calculateScore(int lines) {
+        return switch (lines) {
+            case 1 -> 100;
+            case 2 -> 300;
+            case 3 -> 600;
+            case 4 -> 1000;
+            default -> 0;
+        };
     }
 
-    /**
-     * Adds cleared lines, updates score accordingly,
-     * and checks if level should increase.
-     * @param lines Number of lines cleared at once.
-     */
-    public void addClearedLines(int lines) {
-        if (lines <= 0) return;
-
-        linesCleared += lines;
-
-        // Example scoring: more lines cleared at once = more points
-        int pointsEarned = POINTS_PER_LINE * lines * lines;
-        addScore(pointsEarned);
-
-        // Check if player leveled up
-        while (linesCleared >= level * LINES_PER_LEVEL) {
-            levelUp();
+    /** --- Reset score for all players --- */
+    public void reset() {
+        for (int i = 0; i < PLAYER_COUNT; i++) {
+            scores[i] = 0;
+            linesCleared[i] = 0;
         }
     }
 
-    /**
-     * Increases the level by one.
-     */
-    private void levelUp() {
-        level++;
-        System.out.println("Level up! Current level: " + level);
-        // Additional actions on level up can be added here (e.g., speed increase)
+    /** --- Getters --- */
+    public int getScore(int playerIndex) {
+        if (playerIndex < 0 || playerIndex >= PLAYER_COUNT) return 0;
+        return scores[playerIndex];
     }
 
-    /**
-     * Gets the current score.
-     * @return Current score.
-     */
-    public int getScore() {
-        return score;
-    }
-
-    /**
-     * Gets the current level.
-     * @return Current level.
-     */
-    public int getLevel() {
-        return level;
-    }
-
-    /**
-     * Resets score, level, and lines cleared.
-     */
-    public void reset() {
-        score = 0;
-        level = 1;
-        linesCleared = 0;
+    public int getLinesCleared(int playerIndex) {
+        if (playerIndex < 0 || playerIndex >= PLAYER_COUNT) return 0;
+        return linesCleared[playerIndex];
     }
 }

@@ -14,6 +14,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
+import javafx.scene.input.KeyCode;
 import logic.Game;
 import logic.Tetromino;
 
@@ -84,11 +85,9 @@ public class GameBoard {
                 () -> {
                     exitOverlay.setVisible(false);
                     if (pausedByBack && game != null) {
-                        // Resume game if Back caused the pause
                         game.resumeGame();
                         pausedByBack = false;
                     }
-                    // Else, keep paused if P key paused
                 }
         );
         exitOverlay.setVisible(false);
@@ -111,6 +110,19 @@ public class GameBoard {
         layer.widthProperty().addListener((obs, oldW, newW) -> resizeCanvas(layer));
         layer.heightProperty().addListener((obs, oldH, newH) -> resizeCanvas(layer));
 
+        // Key events for pause and audio toggles
+        layer.setOnKeyPressed(event -> {
+            if (game == null) return;
+
+            if (event.getCode() == KeyCode.P) {
+                game.togglePause();
+            } else if (event.getCode() == KeyCode.M) {
+                game.toggleMusic();
+            } else if (event.getCode() == KeyCode.S) {
+                game.toggleSound();
+            }
+        });
+
         layer.setFocusTraversable(true);
         root = new VBox(layer);
     }
@@ -124,20 +136,17 @@ public class GameBoard {
         if (game == null) return;
 
         if (game.isGameOver()) {
-            // Game over → go straight to main screen
             SceneManager.showMainScreen();
             return;
         }
 
         if (!game.isPaused()) {
-            // Game is playing: pause via Game class
-            game.pauseGame(true); // true = paused by Back button
+            game.pauseGame(true);
             pausedByBack = true;
         } else {
             pausedByBack = false;
         }
 
-        // Show exit dialog on top
         exitOverlay.setVisible(true);
         exitOverlay.toFront();
     }
@@ -155,10 +164,7 @@ public class GameBoard {
         });
     }
 
-    /** Drag delta helper for Exit dialog */
-    private class Delta {
-        double x, y;
-    }
+    private class Delta { double x, y; }
 
     /** CANVAS RESIZING */
     private void resizeCanvas(Pane layer) {
@@ -178,7 +184,7 @@ public class GameBoard {
     public VBox getRoot() { return root; }
     public ControlPanel getControlPanel() { return controlPanel; }
 
-    /** RENDERING PIPELINE */
+    /** RENDERING */
     public void redraw() {
         GraphicsContext gc = gameCanvas.getGraphicsContext2D();
         gc.clearRect(0, 0, gameCanvas.getWidth(), gameCanvas.getHeight());
@@ -265,9 +271,7 @@ public class GameBoard {
                 gc.setFill(colorIndex % 2 == 0 ? Color.YELLOW : Color.BLUE);
                 for (int j = 0; j < count; j++) {
                     int r = rows[j];
-                    for (int c = 0; c < COLS; c++) {
-                        if (board[r][c]) gc.fillRect(c * cellWidth + 1, r * cellHeight + 1, cellWidth - 2, cellHeight - 2);
-                    }
+                    for (int c = 0; c < COLS; c++) gc.fillRect(c * cellWidth + 1, r * cellHeight + 1, cellWidth - 2, cellHeight - 2);
                 }
             }));
         }
