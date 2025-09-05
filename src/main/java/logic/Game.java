@@ -192,20 +192,25 @@ public class Game {
 
     /** --- Pause/Resume for back button --- */
     public void pauseGame(boolean byBack) {
-        if (isGameOver) return;
+        if (isGameOver || isPaused) return;  // only pause if not already paused
         isPaused = true;
-        gameBoard.getControlPanel().showMessage("Game is paused.\nPress \"P\" to continue.");
+        System.out.println("pauseGame() called byBack=" + byBack + ", isPaused=" + isPaused);
+        gameBoard.getControlPanel().showMessage("Game is paused.\nPress P to continue.");
+        if (timeline != null) timeline.pause();
     }
 
     public void resumeGame() {
-        if (isGameOver) return;
+        if (isGameOver || !isPaused) return;  // only resume if paused
         isPaused = false;
+        System.out.println("resumeGame() called, isPaused=" + isPaused);
         gameBoard.getControlPanel().clearMessage();
+        if (timeline != null) timeline.play();
     }
 
     public void togglePause() {
         if (isGameOver) return;
-        if (isPaused) resumeGame(); else pauseGame(false);
+        if (isPaused) resumeGame();
+        else pauseGame(false);
     }
 
     /** --- Stop game timeline --- */

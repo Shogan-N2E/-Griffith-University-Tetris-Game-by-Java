@@ -114,12 +114,17 @@ public class GameBoard {
         layer.setOnKeyPressed(event -> {
             if (game == null) return;
 
-            if (event.getCode() == KeyCode.P) {
-                game.togglePause();
-            } else if (event.getCode() == KeyCode.M) {
-                game.toggleMusic();
-            } else if (event.getCode() == KeyCode.S) {
-                game.toggleSound();
+            if (event.isConsumed()) return; // prevent duplicate
+
+            switch (event.getCode()) {
+                case P -> {
+                    game.togglePause();
+                    event.consume(); // mark handled
+                }
+                case M -> game.toggleMusic();
+                case S -> game.toggleSound();
+                default -> {
+                }
             }
         });
 
@@ -143,6 +148,10 @@ public class GameBoard {
         if (!game.isPaused()) {
             game.pauseGame(true);
             pausedByBack = true;
+
+            if (controlPanel != null) {
+                controlPanel.showMessage("Paused");
+            }
         } else {
             pausedByBack = false;
         }
