@@ -58,6 +58,10 @@ public class GameBoard {
         playText.setStroke(Color.WHITE);
         playText.setStrokeWidth(2);
 
+        // Music and Sound status
+        Label audioStatus = new Label("Music: On  Sound: On");
+        audioStatus.getStyleClass().add("audio-status-label");
+
         Label authorLabel = new Label("Author: PG1");
         authorLabel.getStyleClass().add("author-label");
 
@@ -98,10 +102,10 @@ public class GameBoard {
         StackPane controlPanelWrapper = new StackPane(controlPanel);
         controlPanelWrapper.getStyleClass().add("control-panel-wrapper");
 
-        HBox gameContent = new HBox(20, canvasWrapper, controlPanelWrapper);
+        HBox gameContent = new HBox(0, canvasWrapper, controlPanelWrapper);
         gameContent.setAlignment(Pos.CENTER);
 
-        VBox content = new VBox(10, playText, gameContent, backBtn, authorLabel);
+        VBox content = new VBox(10, playText, audioStatus, gameContent, backBtn, authorLabel);
         content.getStyleClass().add("gameboard-root");
 
         layer.getChildren().addAll(content, exitOverlay);

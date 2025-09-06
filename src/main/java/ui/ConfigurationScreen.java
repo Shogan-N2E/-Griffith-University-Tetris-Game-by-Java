@@ -17,8 +17,14 @@ public class ConfigurationScreen {
     private int gameLevel = 1;    // default is 1 within 1-5
     private boolean musicOn = true;
     private boolean soundOn = true;
-    private boolean aiPlay = false;
     private boolean extendMode = false;
+    private String playerOneType = "Human";
+    private String playerTwoType = "Human";
+
+// References to UI components we need to control
+    private ComboBox<String> playerOneComboBox;
+    private ComboBox<String> playerTwoComboBox;
+    private ToggleButton extendModeToggle;
 
     private final AudioManager audio = AudioManager.getInstance();
 
@@ -44,7 +50,7 @@ public class ConfigurationScreen {
         // Game Level slider with value label on top
         VBox gameLevelBox = createSliderRow(
                 "Game Level:",
-                1, 5, gameLevel,
+                1, 10, gameLevel,
                 val -> gameLevel = val.intValue()
         );
 
@@ -60,11 +66,28 @@ public class ConfigurationScreen {
             AudioManager.getInstance().setSound(val);  // enable/disable SFX immediately
         });
 
-        // AI Play checkbox
-        HBox aiPlayBox = createCheckboxRow("AI Play (On|Off):", aiPlay, val -> aiPlay = val);
-
         // Extend Mode checkbox
-        HBox extendBox = createCheckboxRow("Extend Mode (On|Off):", extendMode, val -> extendMode = val);
+        HBox extendBox = createToggleButtonRow("Extend Mode (On|Off):", extendMode, val ->
+        {
+            extendMode = val;
+            updatePlayerTypeControls();
+        });
+
+        // Player One Type dropdown
+        HBox playerOneBox = createDropdownRow(
+                "Player One Type:",
+                new String[]{"Human", "AI", "External"},
+                playerOneType,
+                val -> playerOneType = val
+        );
+
+        // Player Two Type dropdown
+        HBox playerTwoBox = createDropdownRow(
+                "Player Two Type:",
+                new String[]{"Human", "AI", "External"},
+                playerTwoType,
+                val -> playerTwoType = val
+        );
 
         // Back button
         Button backBtn = new Button("Back");
@@ -82,8 +105,10 @@ public class ConfigurationScreen {
                 gameLevelBox,
                 musicBox,
                 soundBox,
-                aiPlayBox,
-                extendBox
+                extendBox,
+                playerOneBox,
+                playerTwoBox
+
         );
         contentBox.setAlignment(Pos.TOP_CENTER);
 
@@ -95,6 +120,27 @@ public class ConfigurationScreen {
 
         // Add spacing below content to push Back button down a bit
         VBox.setMargin(contentBox, new Insets(0, 0, 40, 0));
+
+        // Initialize the UI state based on extend mode
+        updatePlayerTypeControls();
+    }
+
+    private void updatePlayerTypeControls() {
+        if (playerOneComboBox != null && playerTwoComboBox != null && extendModeToggle != null) {
+            if (extendMode) {
+                // Enable both player type controls when extend mode is on
+                playerOneComboBox.setDisable(false);
+                playerTwoComboBox.setDisable(false);
+                extendModeToggle.setText("On");
+            } else {
+                // Disable player two type control when extend mode is off
+                playerOneComboBox.setDisable(false);
+                playerTwoComboBox.setDisable(true);
+                playerTwoComboBox.setValue("Human"); // Reset to default
+                playerTwoType = "Human";
+                extendModeToggle.setText("Off");
+            }
+        }
     }
 
     private VBox createSliderRow(String labelText, int min, int max, int initial, Consumer<Number> onChange) {
@@ -153,6 +199,47 @@ public class ConfigurationScreen {
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
     }
+
+    private HBox createToggleButtonRow(String labelText, boolean initial, Consumer<Boolean> onChange) {
+        Label label = new Label(labelText);
+        label.getStyleClass().add("config-label");
+
+        extendModeToggle = new ToggleButton(initial ? "On" : "Off");
+        extendModeToggle.setSelected(initial);
+        extendModeToggle.getStyleClass().add("toggle-button");
+
+        // Style the toggle button to look like a switch
+        extendModeToggle.selectedProperty().addListener((obs, oldVal, newVal) -> {
+            extendModeToggle.setText(newVal ? "On" : "Off");
+            onChange.accept(newVal);
+        });
+
+        HBox row = new HBox(10, label, extendModeToggle);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
+}
+
+        private HBox createDropdownRow(String labelText, String[] options, String initial, Consumer<String> onChange) {
+        Label label = new Label(labelText);
+        label.getStyleClass().add("config-label");
+
+        ComboBox<String> comboBox = new ComboBox<>();
+        comboBox.getItems().addAll(options);
+        comboBox.setValue(initial);
+        comboBox.setOnAction(e -> onChange.accept(comboBox.getValue()));
+
+        // Store references to the combo boxes for later control
+            if (labelText.equals("Player One Type:")) {
+                playerOneComboBox = comboBox;
+            } else if (labelText.equals("Player Two Type:")) {
+                playerTwoComboBox = comboBox;
+            }
+
+        HBox row = new HBox(10, label, comboBox);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
+    }
+
 
     public VBox getRoot() {
         return root;
