@@ -14,9 +14,12 @@ import javafx.scene.text.TextAlignment;
  */
 public class ControlPanel extends VBox {
 
-    private Text nextBlockText;
+    private Text playerTypeText;
+    private Text initialLevelText;
+    private Text currentLevelText;
+    private Text lineErasedText;
     private Text scoreText;
-    private Text levelText;
+    private Text nextBlockText;
     private StackPane nextBlockPlaceholder;
 
     // New for pause message
@@ -24,14 +27,30 @@ public class ControlPanel extends VBox {
     private Text messageText;
 
     public ControlPanel() {
+        this("Player1"); // Default to Player1
+    }
+
+    public ControlPanel(String playerName) {
         getStyleClass().add("control-panel");
         setAlignment(Pos.TOP_CENTER);
-        setSpacing(25);
+        setSpacing(15);
 
-        // Initialize UI components
-        nextBlockText = createStyledText("Next:", "next-block-text");
+        // Player info section
+        Text playerInfoTitle = createStyledText("Game Info: (" + playerName + ")", "player-info-title");
+
+        playerTypeText = createStyledText("Player Type: Human", "player-info-text");
+        initialLevelText = createStyledText("Initial Level: 1", "player-info-text");
+        currentLevelText = createStyledText("Current Level: 1", "player-info-text");
+        lineErasedText = createStyledText("Line Erased: 0", "player-info-text");
+
+        VBox playerInfoBox = new VBox(5, playerInfoTitle, playerTypeText, initialLevelText, currentLevelText, lineErasedText);
+        playerInfoBox.getStyleClass().add("player-info-box");
+
+        // Score section
         scoreText = createStyledText("Score: 0", "score-text");
-        levelText = createStyledText("Level: 1", "level-text");
+
+        // Next tetromino section
+        nextBlockText = createStyledText("Next Tetromino:", "next-block-text");
 
         // Placeholder for next tetromino block
         nextBlockPlaceholder = new StackPane();
@@ -58,7 +77,7 @@ public class ControlPanel extends VBox {
         messageText.setTextAlignment(TextAlignment.CENTER);
         messageOverlay.getChildren().add(messageText);
 
-        getChildren().addAll(nextBlockText, nextBlockPlaceholder, scoreText, levelText, messageOverlay);
+        getChildren().addAll(playerInfoBox, scoreText, nextBlockText, nextBlockPlaceholder, messageOverlay);
     }
 
     private Text createStyledText(String content, String styleClass) {
@@ -68,17 +87,21 @@ public class ControlPanel extends VBox {
     }
 
     /** Updates the next tetromino preview */
+    // Add a helper to reset next-block preview cleanly
     public void setNextBlock(Rectangle[] blocks) {
         // Clear previous blocks but keep background rectangle
-        nextBlockPlaceholder.getChildren().retainAll(nextBlockPlaceholder.getChildren().get(0));
+        nextBlockPlaceholder.getChildren().setAll(nextBlockPlaceholder.getChildren().get(0));
 
         // Center the blocks inside the placeholder
         if (blocks != null) {
             for (Rectangle block : blocks) {
-                // Scale block size relative to placeholder
-                block.widthProperty().bind(nextBlockPlaceholder.prefWidthProperty().divide(4));
-                block.heightProperty().bind(nextBlockPlaceholder.prefHeightProperty().divide(4));
-                nextBlockPlaceholder.getChildren().add(block);
+                // Create a new rectangle for preview (avoid rebinding game rectangles)
+                Rectangle preview = new Rectangle();
+                preview.widthProperty().bind(nextBlockPlaceholder.prefWidthProperty().divide(4));
+                preview.heightProperty().bind(nextBlockPlaceholder.prefHeightProperty().divide(4));
+                preview.setFill(block.getFill());
+                preview.setStroke(block.getStroke());
+                nextBlockPlaceholder.getChildren().add(preview);
             }
         }
     }
@@ -90,7 +113,22 @@ public class ControlPanel extends VBox {
 
     /** Updates the current level */
     public void setLevel(int level) {
-        levelText.setText("Level: " + level);
+        currentLevelText.setText("Current Level: " + level);
+    }
+
+    /** Updates the initial level */
+    public void setInitialLevel(int level) {
+        initialLevelText.setText("Initial Level: " + level);
+    }
+
+    /** Updates the player type */
+    public void setPlayerType(String type) {
+        playerTypeText.setText("Player Type: " + type);
+    }
+
+    /** Updates the line erased count */
+    public void setLineErased(int count) {
+        lineErasedText.setText("Line Erased: " + count);
     }
 
     /** Show floating pause message */
