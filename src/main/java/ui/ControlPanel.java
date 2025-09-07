@@ -87,17 +87,21 @@ public class ControlPanel extends VBox {
     }
 
     /** Updates the next tetromino preview */
+    // Add a helper to reset next-block preview cleanly
     public void setNextBlock(Rectangle[] blocks) {
         // Clear previous blocks but keep background rectangle
-        nextBlockPlaceholder.getChildren().retainAll(nextBlockPlaceholder.getChildren().get(0));
+        nextBlockPlaceholder.getChildren().setAll(nextBlockPlaceholder.getChildren().get(0));
 
         // Center the blocks inside the placeholder
         if (blocks != null) {
             for (Rectangle block : blocks) {
-                // Scale block size relative to placeholder
-                block.widthProperty().bind(nextBlockPlaceholder.prefWidthProperty().divide(4));
-                block.heightProperty().bind(nextBlockPlaceholder.prefHeightProperty().divide(4));
-                nextBlockPlaceholder.getChildren().add(block);
+                // Create a new rectangle for preview (avoid rebinding game rectangles)
+                Rectangle preview = new Rectangle();
+                preview.widthProperty().bind(nextBlockPlaceholder.prefWidthProperty().divide(4));
+                preview.heightProperty().bind(nextBlockPlaceholder.prefHeightProperty().divide(4));
+                preview.setFill(block.getFill());
+                preview.setStroke(block.getStroke());
+                nextBlockPlaceholder.getChildren().add(preview);
             }
         }
     }

@@ -105,7 +105,7 @@
 
 /* --- Control Panel --- */
 .control-panel-wrapper {
-    -fx-padding: 0
+    -fx-padding: 0;
     -fx-alignment: center-left;
 }
 
@@ -113,7 +113,7 @@
     -fx-padding: 12;
     -fx-background-color: linear-gradient(to bottom, #f9f9f9, #e6e6e6);
     -fx-border-color: #bbbbbb;
-    -fx-border-width: 2px 0 2px 2px;;
+    -fx-border-width: 2px 0 2px 2px;
     -fx-border-radius: 0 10 10 0;
     -fx-background-radius: 0 10 10 0;
     -fx-alignment: top-center;
@@ -127,12 +127,13 @@
 
 .player-info-box {
     -fx-spacing: 6;
-    -fx-padding: 10 15;
+    -fx-padding: 5 5;
     -fx-background-color: rgba(255, 255, 255, 0.9);
     -fx-background-radius: 8;
     -fx-border-radius: 8;
     -fx-border-color: #dddddd;
     -fx-border-width: 1;
+    -fx-max-width: 100%;     /* ensures box does not exceed parent width */
 }
 
 .player-info-title {
@@ -272,7 +273,7 @@
     -fx-font-size: 20px;
     -fx-text-fill: #f5710c;
     -fx-font-weight: bold;
-    -fx-padding: 10, 10, 20, 10;
+    -fx-padding: 10 10 20 10;
 }
 
 .slider-value-label {
