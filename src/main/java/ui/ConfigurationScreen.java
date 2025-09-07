@@ -2,12 +2,11 @@ package ui;
 
 import javafx.geometry.Pos;
 import javafx.geometry.Insets;
-
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
-import javafx.scene.text.*;
+import javafx.scene.text.Text;
 import java.util.function.Consumer;
+import audio.AudioManager;
 
 public class ConfigurationScreen {
     private final VBox root;
@@ -20,6 +19,8 @@ public class ConfigurationScreen {
     private boolean soundOn = true;
     private boolean aiPlay = false;
     private boolean extendMode = false;
+
+    private final AudioManager audio = AudioManager.getInstance();
 
     public ConfigurationScreen(Runnable onBack) {
         // Title
@@ -48,10 +49,16 @@ public class ConfigurationScreen {
         );
 
         // Music checkbox
-        HBox musicBox = createCheckboxRow("Music (On|Off):", musicOn, val -> musicOn = val);
+        HBox musicBox = createCheckboxRow("Music (On|Off):", musicOn, val -> {
+            musicOn = val;
+            AudioManager.getInstance().setMusic(val);  // immediately play/stop background music
+        });
 
         // Sound Effect checkbox
-        HBox soundBox = createCheckboxRow("Sound Effect (On|Off):", soundOn, val -> soundOn = val);
+        HBox soundBox = createCheckboxRow("Sound Effect (On|Off):", soundOn, val -> {
+            soundOn = val;
+            AudioManager.getInstance().setSound(val);  // enable/disable SFX immediately
+        });
 
         // AI Play checkbox
         HBox aiPlayBox = createCheckboxRow("AI Play (On|Off):", aiPlay, val -> aiPlay = val);
@@ -86,11 +93,11 @@ public class ConfigurationScreen {
         root.setPadding(new Insets(20, 30, 20, 30));
         root.getStyleClass().add("config-screen");
 
-        // Add some spacing below content to push Back button down a bit
+        // Add spacing below content to push Back button down a bit
         VBox.setMargin(contentBox, new Insets(0, 0, 40, 0));
     }
 
-    private VBox createSliderRow(String labelText, int min, int max, int initial, java.util.function.Consumer<Number> onChange) {
+    private VBox createSliderRow(String labelText, int min, int max, int initial, Consumer<Number> onChange) {
         Label label = new Label(labelText);
         label.setStyle("-fx-font-weight: bold; -fx-font-size: 16px;");
 
@@ -147,7 +154,7 @@ public class ConfigurationScreen {
         return row;
     }
 
-    public Pane getRoot() {
+    public VBox getRoot() {
         return root;
     }
 }
