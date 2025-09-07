@@ -39,6 +39,7 @@ public class InputHandler {
 
     public void handleKeyPress(KeyEvent event) {
         KeyCode keyCode = event.getCode();
+        System.out.println("Pressed: " + keyCode + ", isGameActive=" + isGameActive);
         if (!isGameActive || game == null) return;
 
         switch (keyCode) {
