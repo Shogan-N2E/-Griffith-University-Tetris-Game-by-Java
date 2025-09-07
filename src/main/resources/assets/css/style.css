@@ -337,3 +337,38 @@
     -fx-background: transparent;
     -fx-border-color: transparent;
 }
+
+/* --- Score Display --- */
+.score-display {
+    -fx-padding: 10px;
+    -fx-background-color: #f0f0f0;
+    -fx-border-color: #cccccc;
+    -fx-border-width: 1px;
+    -fx-spacing: 8px;
+}
+
+.score-text {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-fill: #1565c0; /* Same blue as in control-panel */
+}
+
+.level-text {
+    -fx-font-size: 12px;
+    -fx-fill: #8e24aa; /* Same purple as in control-panel */
+}
+
+.initial-level-text {
+    -fx-font-size: 12px;
+    -fx-fill: #8e24aa; /* Same purple as in control-panel */
+}
+
+.lines-erased-text {
+    -fx-font-size: 12px;
+    -fx-fill: #444444; /* Same as player-info-text */
+}
+
+.player-type-text {
+    -fx-font-size: 12px;
+    -fx-fill: #444444; /* Same as player-info-text */
+}
