@@ -1,5 +1,9 @@
 package logic;
 
+import logic.Score;
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * ScoreManager handles scoring and line clearing for multiple players.
  * Supports 2-player mode (can be extended).
@@ -48,5 +52,15 @@ public class ScoreManager {
     public int getLinesCleared(int playerIndex) {
         if (playerIndex < 0 || playerIndex >= PLAYER_COUNT) return 0;
         return linesCleared[playerIndex];
+    }
+
+    // --- New: return high scores (stub for now) ---
+    public List<Score> getHighScores() {
+        List<Score> list = new ArrayList<>();
+        list.add(new Score("Tom", 869613, "8*15(10) External Double"));
+        list.add(new Score("Anna", 754231, "8*15(10) AI Double"));
+        list.add(new Score("Jerry", 623157, "10*20(2) AI Single"));
+        list.add(new Score("Steven", 413218, "13*25(10) Human Single"));
+        return list;
     }
 }
