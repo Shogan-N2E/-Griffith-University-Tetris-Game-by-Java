@@ -2,19 +2,19 @@ package logic;
 
 /**
  * Placeholder Score class
- * Stores player name, score, and current level (for runtime display on ControlPanel)
+ * Stores player name, score, and config string (e.g. board size, mode, etc.)
  */
 public class Score {
     private String name;
     private int score;
-    private int level; // TODO: used for current player display only
+    private String config;
 
     // TODO: Add additional fields from JSON config if needed (fieldWidth, playerType, etc.)
 
-    public Score(String name, int score, int level) {
+    public Score(String name, int score, String config) {
         this.name = name;
         this.score = score;
-        this.level = level;
+        this.config = config;
     }
 
     public String getName() { return name; }
@@ -23,21 +23,21 @@ public class Score {
     public int getScore() { return score; }
     public void setScore(int score) { this.score = score; }
 
-    public int getLevel() { return level; }
-    public void setLevel(int level) { this.level = level; }
+    public String getConfig() { return config; }
+    public void setConfig(String config) { this.config = config; }
 
     @Override
     public String toString() {
-        return name + " - " + score + " (Level " + level + ")";
+        return name + " - " + score + " (" + config +")";
         // TODO: append other config info if needed
     }
 
     // Sample scores for testing
     public static Score[] sampleScores() {
         return new Score[] {
-                new Score("Player1", 1200, 3),
-                new Score("Player2", 900, 2),
-                new Score("Player3", 1500, 5)
+                new Score("Player1", 1200, "8*15(10) External Double"),
+                new Score("Player2", 900, "10*20(2) AI Single"),
+                new Score("Player3", 1500, "13*25(10) Human Single")
         };
     }
 }
