@@ -17,6 +17,7 @@ import javafx.scene.text.Text;
 import javafx.scene.input.KeyCode;
 import logic.Game;
 import logic.Tetromino;
+import audio.AudioManager;
 
 public class GameBoard {
     public static final int COLS = 10;
@@ -37,6 +38,8 @@ public class GameBoard {
 
     private Game game;
     private boolean pausedByBack = false;
+
+    private Label audioStatus;
 
     public GameBoard() {
         layer = new StackPane();
@@ -59,8 +62,9 @@ public class GameBoard {
         playText.setStrokeWidth(2);
 
         // Music and Sound status
-        Label audioStatus = new Label("Music: On  Sound: On");
+        audioStatus = new Label();
         audioStatus.getStyleClass().add("audio-status-label");
+        updateAudioStatusLabel(); // initial text
 
         Label authorLabel = new Label("Author: PG1");
         authorLabel.getStyleClass().add("author-label");
@@ -125,8 +129,14 @@ public class GameBoard {
                     game.togglePause();
                     event.consume(); // mark handled
                 }
-                case M -> game.toggleMusic();
-                case S -> game.toggleSound();
+                case M -> {
+                    game.toggleMusic();
+                    updateAudioStatusLabel();
+                }
+                case S -> {
+                    game.toggleSound();
+                    updateAudioStatusLabel();
+                }
                 default -> {
                 }
             }
@@ -290,5 +300,12 @@ public class GameBoard {
         }
         timeline.setOnFinished(e -> callback.run());
         timeline.play();
+    }
+
+    /** Update audioStatus label text */
+    private void updateAudioStatusLabel() {
+        AudioManager audio = AudioManager.getInstance();
+        audioStatus.setText("Music: " + (audio.isMusicOn() ? "On" : "Off")
+                + "  Sound: " + (audio.isSoundOn() ? "On" : "Off"));
     }
 }
