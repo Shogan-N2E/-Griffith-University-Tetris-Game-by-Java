@@ -73,7 +73,13 @@ public class SceneManager {
 
     public static void showPlayScreen() {
         GameBoard play = new GameBoard();
-        Game game = new Game(play);  // Pass GameBoard to constructor
+
+        // Get the singleton GameConfig instance
+        config.GameConfig gameConfig = config.GameConfig.getInstance();
+
+        // Pass both GameBoard and GameConfig to Game constructor
+        Game game = new Game(play, gameConfig);
+
         inputHandler.setGame(game);
         inputHandler.setGameActive(true);
 

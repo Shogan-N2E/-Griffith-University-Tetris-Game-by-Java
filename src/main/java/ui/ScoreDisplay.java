@@ -7,13 +7,15 @@ import javafx.beans.property.StringProperty;
 import javafx.geometry.Pos;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
+import logic.ScoreManager;
 
 /**
  * ScoreDisplay component for showing game statistics.
- * Uses JavaFX properties for reactive updates.
+ * Automatically updates score, level, and lines cleared based on ScoreManager.
+ * Level increases every 10 lines cleared.
  */
 public class ScoreDisplay extends VBox {
-    // Properties for reactive binding
+    // Reactive properties
     private final IntegerProperty score = new SimpleIntegerProperty(0);
     private final IntegerProperty level = new SimpleIntegerProperty(1);
     private final IntegerProperty initialLevel = new SimpleIntegerProperty(1);
@@ -27,10 +29,17 @@ public class ScoreDisplay extends VBox {
     private Text linesClearedText;
     private Text playerTypeText;
 
-    public ScoreDisplay() {
+    private final ScoreManager scoreManager;
+    private final int playerIndex;
+
+    public ScoreDisplay(ScoreManager scoreManager, int playerIndex) {
+        this.scoreManager = scoreManager;
+        this.playerIndex = playerIndex;
+
         initializeUI();
         bindPropertiesToUI();
         applyStyles();
+        updateFromScoreManager();
     }
 
     private void initializeUI() {
@@ -44,34 +53,52 @@ public class ScoreDisplay extends VBox {
         playerTypeText = new Text();
 
         getChildren().addAll(
-                playerTypeText, initialLevelText, levelText,
-                linesClearedText, scoreText
+                playerTypeText,
+                initialLevelText,
+                levelText,
+                linesClearedText,
+                scoreText
         );
     }
 
     private void bindPropertiesToUI() {
-        // Bind text properties to the values with appropriate prefixes
         scoreText.textProperty().bind(score.asString("Score: %d"));
         levelText.textProperty().bind(level.asString("Current Level: %d"));
         initialLevelText.textProperty().bind(initialLevel.asString("Initial Level: %d"));
         linesClearedText.textProperty().bind(linesCleared.asString("Lines Cleared: %d"));
 
-        // For StringProperty, we need to manually create the binding
-        playerType.addListener((observable, oldValue, newValue) -> {
-            playerTypeText.setText("Player Type: " + newValue);
-        });
-        playerTypeText.setText("Player Type: " + playerType.get()); // Initial value
+        playerType.addListener((obs, oldVal, newVal) ->
+                playerTypeText.setText("Player Type: " + newVal)
+        );
+        playerTypeText.setText("Player Type: " + playerType.get());
     }
 
     private void applyStyles() {
         getStyleClass().add("score-display");
 
-        // Add style classes to text elements for CSS styling
         scoreText.getStyleClass().add("score-text");
         levelText.getStyleClass().add("level-text");
         initialLevelText.getStyleClass().add("initial-level-text");
         linesClearedText.getStyleClass().add("lines-cleared-text");
         playerTypeText.getStyleClass().add("player-type-text");
+    }
+
+    /** --- Call this after each move/line cleared to refresh display --- */
+    public void updateFromScoreManager() {
+        int currentScore = scoreManager.getScore(playerIndex);
+        int totalLines = scoreManager.getLinesCleared(playerIndex);
+        int currentLevel = initialLevel.get() + totalLines / 10; // level up every 10 lines
+
+        score.set(currentScore);
+        linesCleared.set(totalLines);
+        level.set(currentLevel);
+    }
+
+    /** --- Reset display to initial state --- */
+    public void reset() {
+        score.set(0);
+        linesCleared.set(0);
+        level.set(initialLevel.get());
     }
 
     // Property getters for external binding
@@ -80,17 +107,4 @@ public class ScoreDisplay extends VBox {
     public IntegerProperty initialLevelProperty() { return initialLevel; }
     public IntegerProperty linesClearedProperty() { return linesCleared; }
     public StringProperty playerTypeProperty() { return playerType; }
-
-    // Convenience methods
-    public void updateFromScoreManager(logic.ScoreManager scoreManager, int playerIndex) {
-        score.set(scoreManager.getScore(playerIndex));
-        linesCleared.set(scoreManager.getLinesCleared(playerIndex));
-        // Note: Level management would need to be implemented based on lines cleared
-    }
-
-    public void reset() {
-        score.set(0);
-        linesCleared.set(0);
-        level.set(initialLevel.get());
-    }
 }

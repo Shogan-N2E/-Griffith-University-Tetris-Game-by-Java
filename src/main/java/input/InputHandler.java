@@ -12,6 +12,9 @@ import ui.GameBoard;
 public class InputHandler {
 
     private Game game;
+
+    public Game getGame() { return game; }
+
     private GameBoard gameBoard;
     private boolean isGameActive = false;
 

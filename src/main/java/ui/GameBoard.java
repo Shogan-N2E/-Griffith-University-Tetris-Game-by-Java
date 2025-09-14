@@ -86,8 +86,15 @@ public class GameBoard {
 
         // Exit overlay
         exitOverlay = new ExitOverlay(
-                () -> {
+                () -> { // Yes button
                     exitOverlay.setVisible(false);
+
+                    // Only show ScoreDialog if current score is top 10
+                    if (game != null) {
+                        game.showScoreIfTopTen();
+                    }
+
+                    // Return to main screen
                     SceneManager.showMainScreen();
                 },
                 () -> {

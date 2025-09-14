@@ -4,12 +4,15 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.util.Duration;
 import ui.GameBoard;
+import ui.ScoreDialog;
 import audio.AudioManager;
+import config.GameConfig;
 
 public class Game {
+
     private final ScoreManager scoreManager;
-    private static final int ROWS = 20;
-    private static final int COLS = 10;
+    private int ROWS;
+    private int COLS;
     private final int[][] board;
     private Timeline timeline;
     private final GameBoard gameBoard;
@@ -21,18 +24,28 @@ public class Game {
     private boolean isGameOver = false;
 
     private final AudioManager audio = AudioManager.getInstance();
+    private final GameConfig config;
 
-    public Game(GameBoard gameBoard) {
+    public Game(GameBoard gameBoard, GameConfig config) {
         this.gameBoard = gameBoard;
-        this.gameBoard.setGame(this); // link back to Game
+        this.gameBoard.setGame(this); // link back
+        this.config = config;
+
+        // Initialize board size from config sliders
+        this.ROWS = config.getFieldHeight();
+        this.COLS = config.getFieldWidth();
+
         scoreManager = new ScoreManager();
+        scoreManager.setInitialLevel(0, config.getInitialLevel()); // player 0
         board = new int[ROWS][COLS];
         resetBoard();
     }
 
+    /** --- Start game --- */
     public void start() {
         isGameOver = false;
-        scoreManager.reset();
+        scoreManager.reset(0);
+        scoreManager.setInitialLevel(0, config.getInitialLevel());
         resetBoard();
         spawnPiece();
         timeline = new Timeline(new KeyFrame(Duration.millis(500), e -> { if (!isPaused) update(); }));
@@ -40,7 +53,7 @@ public class Game {
         timeline.play();
 
         // Play background music if enabled
-        AudioManager.getInstance().setMusic(AudioManager.getInstance().isMusicOn());
+        audio.setMusic(config.isMusicOn());
     }
 
     /** --- Spawn a new piece --- */
@@ -49,10 +62,7 @@ public class Game {
         pieceRow = 0;
         pieceCol = COLS / 2 - 1;
         if (!canMove(pieceRow, pieceCol)) {
-            stop();
-            audio.playGameOver();
-            gameBoard.getControlPanel().showMessage("Game Over!");
-            isGameOver = true;
+            handleGameOver(0);
         }
     }
 
@@ -77,11 +87,7 @@ public class Game {
         clearFullLines();
 
         if (isTopReached()) {
-            stop();
-            if (audio.isSoundOn()) audio.playGameOver();
-            gameBoard.getControlPanel().showMessage("Game Over!");
-            activePiece = null;
-            isGameOver = true;
+            handleGameOver(0);
         } else {
             activePiece = null;
             spawnPiece();
@@ -106,17 +112,14 @@ public class Game {
 
         if (clearedCount > 0) {
             if (audio.isSoundOn()) audio.playLineClear();
-            final int[] rowsCopy = new int[clearedCount];
-            System.arraycopy(clearedRows, 0, rowsCopy, 0, clearedCount);
             final int finalClearedCount = clearedCount;
-
             final boolean[][] boardCopy = new boolean[ROWS][COLS];
             for (int r = 0; r < ROWS; r++)
                 for (int c = 0; c < COLS; c++)
                     boardCopy[r][c] = board[r][c] == 1;
 
-            gameBoard.flashClearedLines(rowsCopy, clearedCount, () -> {
-                scoreManager.addClearedLines(0, finalClearedCount); // single-player mode
+            gameBoard.flashClearedLines(clearedRows, clearedCount, () -> {
+                scoreManager.addClearedLines(0, finalClearedCount);
                 gameBoard.setBoard(boardCopy);
             });
         } else {
@@ -128,33 +131,23 @@ public class Game {
         }
     }
 
-    /** --- Movement methods --- */
+    /** --- Movement --- */
     public void moveTetrominoLeft() {
         if (activePiece == null || isPaused) return;
-        if (canMove(pieceRow, pieceCol - 1)) {
-            pieceCol--;
-            if (audio.isSoundOn()) audio.playMove();
-        }
+        if (canMove(pieceRow, pieceCol - 1)) { pieceCol--; if (audio.isSoundOn()) audio.playMove(); }
         gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
     }
 
     public void moveTetrominoRight() {
         if (activePiece == null || isPaused) return;
-        if (canMove(pieceRow, pieceCol + 1)) {
-            pieceCol++;
-            if (audio.isSoundOn()) audio.playMove();
-        }
+        if (canMove(pieceRow, pieceCol + 1)) { pieceCol++; if (audio.isSoundOn()) audio.playMove(); }
         gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
     }
 
     public void moveTetrominoDown() {
         if (activePiece == null || isPaused) return;
-        if (canMove(pieceRow + 1, pieceCol)) {
-            pieceRow++;
-            if (audio.isSoundOn()) audio.playMove();
-        } else {
-            lockPiece();
-        }
+        if (canMove(pieceRow + 1, pieceCol)) { pieceRow++; if (audio.isSoundOn()) audio.playMove(); }
+        else { lockPiece(); }
         gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
     }
 
@@ -165,15 +158,9 @@ public class Game {
         for (int[] block : rotated) {
             int r = pieceRow + block[1];
             int c = pieceCol + block[0];
-            if (r < 0 || r >= ROWS || c < 0 || c >= COLS || board[r][c] == 1) {
-                canRotate = false;
-                break;
-            }
+            if (r < 0 || r >= ROWS || c < 0 || c >= COLS || board[r][c] == 1) { canRotate = false; break; }
         }
-        if (canRotate) {
-            activePiece.rotate();
-            if (audio.isSoundOn()) audio.playMove();
-        }
+        if (canRotate) { activePiece.rotate(); if (audio.isSoundOn()) audio.playMove(); }
         gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
     }
 
@@ -182,17 +169,16 @@ public class Game {
         for (int[] block : activePiece.getBlocks()) {
             int r = targetRow + block[1];
             int c = targetCol + block[0];
-            if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false;
-            if (board[r][c] == 1) return false;
+            if (r < 0 || r >= ROWS || c < 0 || c >= COLS || board[r][c] == 1) return false;
         }
         return true;
     }
 
     private void update() { moveTetrominoDown(); }
 
-    /** --- Pause/Resume for back button --- */
+    /** --- Pause/Resume --- */
     public void pauseGame(boolean byBack) {
-        if (isGameOver || isPaused) return;  // only pause if not already paused
+        if (isGameOver || isPaused) return;
         isPaused = true;
         System.out.println("pauseGame() called byBack=" + byBack + ", isPaused=" + isPaused);
         gameBoard.getControlPanel().showMessage("Game is paused.\nPress P to continue.");
@@ -200,34 +186,26 @@ public class Game {
     }
 
     public void resumeGame() {
-        if (isGameOver || !isPaused) return;  // only resume if paused
+        if (isGameOver || !isPaused) return;
         isPaused = false;
         System.out.println("resumeGame() called, isPaused=" + isPaused);
         gameBoard.getControlPanel().clearMessage();
         if (timeline != null) timeline.play();
     }
 
-    public void togglePause() {
-        if (isGameOver) return;
-        if (isPaused) resumeGame();
-        else pauseGame(false);
-    }
+    public void togglePause() { if (isGameOver) return; if (isPaused) resumeGame(); else pauseGame(false); }
 
-    /** --- Stop game timeline --- */
-    public void stop() {
-        if (timeline != null) timeline.stop();
-    }
+    /** --- Stop game --- */
+    public void stop() { if (timeline != null) timeline.stop(); }
 
     /** --- Reset board --- */
     private void resetBoard() {
-        for (int r = 0; r < ROWS; r++)
-            for (int c = 0; c < COLS; c++) board[r][c] = 0;
+        for (int r = 0; r < ROWS; r++) for (int c = 0; c < COLS; c++) board[r][c] = 0;
     }
 
-    /** --- Music & Sound controls --- */
+    /** --- Audio controls --- */
     public void toggleMusic() { audio.toggleBackgroundMusic(); }
     public void toggleSound() { audio.toggleSound(); }
-
     public void setMusic(boolean on) { audio.setMusic(on); }
     public void setSound(boolean on) { audio.setSound(on); }
 
@@ -235,8 +213,34 @@ public class Game {
     public boolean isPaused() { return isPaused; }
     public boolean isGameOver() { return isGameOver; }
 
+    /** --- Show ScoreDialog if current score is in top 10 --- */
+    public void showScoreIfTopTen() {
+        int playerIndex = 0; // single-player mode
+        if (scoreManager.isTopScore(playerIndex)) { // checks top 10
+            String configStr = COLS + "*" + ROWS + "(" + scoreManager.getLevel(playerIndex) + ") "
+                    + config.getPlayerOneType() + " Single";
+            ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
+            dialog.showAndWait();
+        }
+    }
+
+    /** --- Top row reached check --- */
     private boolean isTopReached() {
         for (int c = 0; c < COLS; c++) if (board[0][c] == 1) return true;
         return false;
+    }
+
+    /** --- Game over handling --- */
+    private void handleGameOver(int playerIndex) {
+        stop();
+        isGameOver = true;
+        if (audio.isSoundOn()) audio.playGameOver();
+
+        String configStr = COLS + "*" + ROWS + "(" + scoreManager.getLevel(playerIndex) + ") "
+                + config.getPlayerOneType() + " Single";
+
+        // Show ScoreDialog only, no message
+        ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
+        dialog.showAndWait();
     }
 }
