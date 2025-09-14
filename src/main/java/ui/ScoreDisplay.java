@@ -17,14 +17,14 @@ public class ScoreDisplay extends VBox {
     private final IntegerProperty score = new SimpleIntegerProperty(0);
     private final IntegerProperty level = new SimpleIntegerProperty(1);
     private final IntegerProperty initialLevel = new SimpleIntegerProperty(1);
-    private final IntegerProperty linesErased = new SimpleIntegerProperty(0);
+    private final IntegerProperty linesCleared = new SimpleIntegerProperty(0);
     private final StringProperty playerType = new SimpleStringProperty("Human");
 
     // UI elements
     private Text scoreText;
     private Text levelText;
     private Text initialLevelText;
-    private Text linesErasedText;
+    private Text linesClearedText;
     private Text playerTypeText;
 
     public ScoreDisplay() {
@@ -40,12 +40,12 @@ public class ScoreDisplay extends VBox {
         scoreText = new Text();
         levelText = new Text();
         initialLevelText = new Text();
-        linesErasedText = new Text();
+        linesClearedText = new Text();
         playerTypeText = new Text();
 
         getChildren().addAll(
                 playerTypeText, initialLevelText, levelText,
-                linesErasedText, scoreText
+                linesClearedText, scoreText
         );
     }
 
@@ -54,7 +54,7 @@ public class ScoreDisplay extends VBox {
         scoreText.textProperty().bind(score.asString("Score: %d"));
         levelText.textProperty().bind(level.asString("Current Level: %d"));
         initialLevelText.textProperty().bind(initialLevel.asString("Initial Level: %d"));
-        linesErasedText.textProperty().bind(linesErased.asString("Lines Erased: %d"));
+        linesClearedText.textProperty().bind(linesCleared.asString("Lines Cleared: %d"));
 
         // For StringProperty, we need to manually create the binding
         playerType.addListener((observable, oldValue, newValue) -> {
@@ -70,7 +70,7 @@ public class ScoreDisplay extends VBox {
         scoreText.getStyleClass().add("score-text");
         levelText.getStyleClass().add("level-text");
         initialLevelText.getStyleClass().add("initial-level-text");
-        linesErasedText.getStyleClass().add("lines-erased-text");
+        linesClearedText.getStyleClass().add("lines-cleared-text");
         playerTypeText.getStyleClass().add("player-type-text");
     }
 
@@ -78,19 +78,19 @@ public class ScoreDisplay extends VBox {
     public IntegerProperty scoreProperty() { return score; }
     public IntegerProperty levelProperty() { return level; }
     public IntegerProperty initialLevelProperty() { return initialLevel; }
-    public IntegerProperty linesErasedProperty() { return linesErased; }
+    public IntegerProperty linesClearedProperty() { return linesCleared; }
     public StringProperty playerTypeProperty() { return playerType; }
 
     // Convenience methods
     public void updateFromScoreManager(logic.ScoreManager scoreManager, int playerIndex) {
         score.set(scoreManager.getScore(playerIndex));
-        linesErased.set(scoreManager.getLinesCleared(playerIndex));
+        linesCleared.set(scoreManager.getLinesCleared(playerIndex));
         // Note: Level management would need to be implemented based on lines cleared
     }
 
     public void reset() {
         score.set(0);
-        linesErased.set(0);
+        linesCleared.set(0);
         level.set(initialLevel.get());
     }
 }

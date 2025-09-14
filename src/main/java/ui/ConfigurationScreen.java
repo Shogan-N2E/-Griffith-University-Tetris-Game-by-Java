@@ -196,7 +196,7 @@ public class ConfigurationScreen {
         );
 
         HBox row = new HBox(10, label, checkBox, statusLabel);
-        row.setAlignment(Pos.CENTER_LEFT);
+        row.setAlignment(Pos.CENTER);
         return row;
     }
 
@@ -215,7 +215,7 @@ public class ConfigurationScreen {
         });
 
         HBox row = new HBox(10, label, extendModeToggle);
-        row.setAlignment(Pos.CENTER_LEFT);
+        row.setAlignment(Pos.CENTER);
         return row;
 }
 
@@ -236,7 +236,7 @@ public class ConfigurationScreen {
             }
 
         HBox row = new HBox(10, label, comboBox);
-        row.setAlignment(Pos.CENTER_LEFT);
+        row.setAlignment(Pos.CENTER);
         return row;
     }
 
