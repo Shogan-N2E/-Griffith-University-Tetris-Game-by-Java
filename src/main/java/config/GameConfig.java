@@ -6,7 +6,7 @@ public class GameConfig {
 
     private int fieldWidth = 10;
     private int fieldHeight = 20;
-    private int initialLevel = 0;
+    private int initialLevel = 1;
     private String playerOneType = "Human";
     private String playerTwoType = "Human";
     private boolean musicOn = true;

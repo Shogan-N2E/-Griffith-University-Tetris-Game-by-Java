@@ -1,5 +1,6 @@
 package ui;
 
+import config.GameConfig;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.util.Duration;
@@ -20,16 +21,16 @@ import logic.Tetromino;
 import audio.AudioManager;
 
 public class GameBoard {
-    public static final int COLS = 10;
-    public static final int ROWS = 20;
+    private final int COLS;
+    private final int ROWS;
     private static final double MAX_CANVAS_WIDTH = 400;
-    private static final double MAX_CANVAS_HEIGHT = 600;
+    private static final double MAX_CANVAS_HEIGHT = 650;
 
     private VBox root;
     private Canvas gameCanvas;
 
-    private boolean[][] board = new boolean[ROWS][COLS];
-    private boolean[][] tempBoard = new boolean[ROWS][COLS];
+    private boolean[][] board;
+    private boolean[][] tempBoard;
 
     private ControlPanel controlPanel;
     private ExitOverlay exitOverlay;
@@ -42,6 +43,13 @@ public class GameBoard {
     private Label audioStatus;
 
     public GameBoard() {
+        GameConfig config = GameConfig.getInstance();
+        COLS = config.getFieldWidth();
+        ROWS = config.getFieldHeight();
+
+        board = new boolean[ROWS][COLS];
+        tempBoard = new boolean[ROWS][COLS];
+
         layer = new StackPane();
 
         // Background
@@ -78,6 +86,11 @@ public class GameBoard {
 
         // Control panel
         controlPanel = new ControlPanel();
+
+        // --- LINK INITIAL SETTINGS FROM CONFIG TO CONTROL PANEL ---
+        controlPanel.setLevel(config.getInitialLevel());
+        controlPanel.setInitialLevel(config.getInitialLevel());
+        controlPanel.setPlayerType(config.getPlayerOneType());
 
         // Back button
         Button backBtn = new Button("Back");
@@ -151,6 +164,15 @@ public class GameBoard {
 
         layer.setFocusTraversable(true);
         root = new VBox(layer);
+
+        // Initialize control panel with current config values
+        controlPanel = new ControlPanel();
+        controlPanel.setLevel(config.getInitialLevel());
+        controlPanel.setPlayerType(config.getPlayerOneType());
+
+        if (config.isExtendMode()) {
+            controlPanel.setPlayerType(config.getPlayerTwoType());
+        }
     }
 
     public void setGame(Game game) {
@@ -315,4 +337,13 @@ public class GameBoard {
         audioStatus.setText("Music: " + (audio.isMusicOn() ? "On" : "Off")
                 + "  Sound: " + (audio.isSoundOn() ? "On" : "Off"));
     }
+
+    private int getCols() {
+        return GameConfig.getInstance().getFieldWidth();
+    }
+
+    private int getRows() {
+        return GameConfig.getInstance().getFieldHeight();
+    }
+
 }

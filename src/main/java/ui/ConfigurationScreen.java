@@ -7,6 +7,7 @@ import javafx.scene.layout.*;
 import javafx.scene.text.Text;
 import java.util.function.Consumer;
 import audio.AudioManager;
+import config.GameConfig;
 
 public class ConfigurationScreen {
     private final VBox root;
@@ -29,6 +30,17 @@ public class ConfigurationScreen {
     private final AudioManager audio = AudioManager.getInstance();
 
     public ConfigurationScreen(Runnable onBack) {
+        // Load initial values from GameConfig
+        GameConfig config = GameConfig.getInstance();
+        fieldWidth = config.getFieldWidth();
+        fieldHeight = config.getFieldHeight();
+        gameLevel = config.getInitialLevel();
+        musicOn = config.isMusicOn();
+        soundOn = config.isSoundOn();
+        extendMode = config.isExtendMode();
+        playerOneType = config.getPlayerOneType();
+        playerTwoType = config.getPlayerTwoType();
+
         // Title
         Text title = new Text("Configuration");
         title.getStyleClass().add("title-text");
@@ -93,8 +105,19 @@ public class ConfigurationScreen {
         Button backBtn = new Button("Back");
         backBtn.getStyleClass().add("back-button");
         backBtn.setOnAction(e -> {
-            // TODO: save settings if needed before going back
-            onBack.run();
+            GameConfig cfg = GameConfig.getInstance();
+            // Persist the current user settings
+            cfg.setFieldWidth(fieldWidth);
+            cfg.setFieldHeight(fieldHeight);
+            cfg.setInitialLevel(gameLevel);
+            cfg.setMusicOn(musicOn);
+            cfg.setSoundOn(soundOn);
+            cfg.setExtendMode(extendMode);
+            cfg.setPlayerOneType(playerOneType);
+            if (extendMode) {
+                cfg.setPlayerTwoType(playerTwoType);
+            }
+            SceneManager.showMainScreen();
         });
 
         // Content box (all config items except Back)
@@ -136,8 +159,6 @@ public class ConfigurationScreen {
                 // Disable player two type control when extend mode is off
                 playerOneComboBox.setDisable(false);
                 playerTwoComboBox.setDisable(true);
-                playerTwoComboBox.setValue("Human"); // Reset to default
-                playerTwoType = "Human";
                 extendModeToggle.setText("Off");
             }
         }

@@ -48,6 +48,16 @@ public class Game {
         scoreManager.setInitialLevel(0, config.getInitialLevel());
         resetBoard();
         spawnPiece();
+
+        // Update ControlPanel from GameConfig
+        if (gameBoard != null && gameBoard.getControlPanel() != null) {
+            gameBoard.getControlPanel().setPlayerType(config.getPlayerOneType());
+            gameBoard.getControlPanel().setPlayerType(config.getPlayerTwoType());
+            gameBoard.getControlPanel().setInitialLevel(config.getInitialLevel());
+            gameBoard.getControlPanel().setLevel(config.getInitialLevel()); // Current starts = Initial
+            gameBoard.getControlPanel().setLineCleared(0);
+        }
+
         timeline = new Timeline(new KeyFrame(Duration.millis(500), e -> { if (!isPaused) update(); }));
         timeline.setCycleCount(Timeline.INDEFINITE);
         timeline.play();
