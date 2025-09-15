@@ -23,7 +23,7 @@ import audio.AudioManager;
 public class GameBoard {
 
     // Define a fixed cell size
-    private static final double CELL_SIZE = 20; // 20 pixels per square cell
+    private static final double CELL_SIZE = 22; // 22 pixels per square cell
 
     private final int COLS;
     private final int ROWS;
@@ -38,6 +38,8 @@ public class GameBoard {
     private ExitOverlay exitOverlay;
 
     private StackPane layer;
+    private StackPane pauseOverlay;
+    private Text pauseText;
 
     private Game game;
     private boolean pausedByBack = false;
@@ -85,6 +87,18 @@ public class GameBoard {
         canvasWrapper.getStyleClass().add("game-canvas-wrapper");
         gameCanvas.getStyleClass().add("game-canvas");
         drawGrid();
+
+        // --- PAUSE OVERLAY ---
+        pauseOverlay = new StackPane();
+        pauseOverlay.setPickOnBounds(false);  // allow clicks to pass through
+        pauseOverlay.setVisible(false);       // hidden initially
+
+        pauseText = new Text("Game Paused. \nPress P key to continue.");
+        pauseText.getStyleClass().add("paused-message");
+        pauseOverlay.getChildren().add(pauseText);
+
+        // Add pause overlay on top of canvas
+        canvasWrapper.getChildren().add(pauseOverlay);
 
         // Control panel
         controlPanel = new ControlPanel();
@@ -149,6 +163,11 @@ public class GameBoard {
             switch (event.getCode()) {
                 case P -> {
                     game.togglePause();
+                    if (game.isPaused()) {
+                        pauseOverlay.setVisible(true);
+                    } else {
+                        pauseOverlay.setVisible(false);
+                    }
                     event.consume(); // mark handled
                 }
                 case M -> {
