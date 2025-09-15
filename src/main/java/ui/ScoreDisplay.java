@@ -86,7 +86,7 @@ public class ScoreDisplay extends VBox {
     /** --- Call this after each move/line cleared to refresh display --- */
     public void updateFromScoreManager() {
         int currentScore = scoreManager.getScore(playerIndex);
-        int totalLines = scoreManager.getLinesCleared(playerIndex);
+        int totalLines = scoreManager.getTotalLinesCleared(playerIndex);
         int currentLevel = initialLevel.get() + totalLines / 10; // level up every 10 lines
 
         score.set(currentScore);

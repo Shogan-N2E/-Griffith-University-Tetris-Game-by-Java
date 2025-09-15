@@ -1,6 +1,7 @@
 package ui;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.IntegerProperty;
 import javafx.geometry.Pos;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
@@ -93,15 +94,15 @@ public class ControlPanel extends VBox {
 
     /** Updates the next tetromino preview */
     // Add a helper to reset next-block preview cleanly
-    public void setNextBlock(Rectangle[] blocks) {
+    public void setNextBlock(javafx.scene.shape.Rectangle[] blocks) {
         // Clear previous blocks but keep background rectangle
         nextBlockPlaceholder.getChildren().setAll(nextBlockPlaceholder.getChildren().get(0));
 
         // Center the blocks inside the placeholder
         if (blocks != null) {
-            for (Rectangle block : blocks) {
+            for (javafx.scene.shape.Rectangle block : blocks) {
                 // Create a new rectangle for preview (avoid rebinding game rectangles)
-                Rectangle preview = new Rectangle();
+                javafx.scene.shape.Rectangle preview = new javafx.scene.shape.Rectangle();
                 preview.widthProperty().bind(nextBlockPlaceholder.prefWidthProperty().divide(4));
                 preview.heightProperty().bind(nextBlockPlaceholder.prefHeightProperty().divide(4));
                 preview.setFill(block.getFill());
@@ -147,5 +148,23 @@ public class ControlPanel extends VBox {
     public void clearMessage() {
         messageText.setText("");
         messageOverlay.setVisible(false);
+    }
+
+    /* -------------------------
+     * Binding helpers (for live updates)
+     * ------------------------- */
+    public void bindScore(IntegerProperty scoreProp) {
+        if (scoreProp == null) return;
+        scoreText.textProperty().bind(Bindings.concat("Score: ", scoreProp.asString()));
+    }
+
+    public void bindLevel(IntegerProperty levelProp) {
+        if (levelProp == null) return;
+        currentLevelText.textProperty().bind(Bindings.concat("Current Level: ", levelProp.asString()));
+    }
+
+    public void bindLinesCleared(IntegerProperty linesProp) {
+        if (linesProp == null) return;
+        lineClearedText.textProperty().bind(Bindings.concat("Line Cleared: ", linesProp.asString()));
     }
 }

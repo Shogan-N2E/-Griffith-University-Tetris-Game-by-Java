@@ -19,6 +19,7 @@ import javafx.scene.input.KeyCode;
 import logic.Game;
 import logic.Tetromino;
 import audio.AudioManager;
+import logic.ScoreManager;
 
 public class GameBoard {
 
@@ -185,19 +186,19 @@ public class GameBoard {
 
         layer.setFocusTraversable(true);
         root = new VBox(layer);
-
-        // Initialize control panel with current config values
-        controlPanel = new ControlPanel();
-        controlPanel.setLevel(config.getInitialLevel());
-        controlPanel.setPlayerType(config.getPlayerOneType());
-
-        if (config.isExtendMode()) {
-            controlPanel.setPlayerType(config.getPlayerTwoType());
-        }
     }
 
     public void setGame(Game game) {
         this.game = game;
+
+        if (game != null && game.getScoreManager() != null && controlPanel != null) {
+            ScoreManager sm = game.getScoreManager();
+
+            // Live bindings (playerIndex = 0 for single-player)
+            controlPanel.bindScore(sm.scoreProperty(0));
+            controlPanel.bindLevel(sm.levelProperty(0));
+            controlPanel.bindLinesCleared(sm.linesClearedProperty(0));
+        }
     }
 
     /** BACK BUTTON HANDLING */
@@ -212,10 +213,6 @@ public class GameBoard {
         if (!game.isPaused()) {
             game.pauseGame(true);
             pausedByBack = true;
-
-            if (controlPanel != null) {
-                controlPanel.showMessage("Paused");
-            }
         } else {
             pausedByBack = false;
         }
@@ -244,7 +241,7 @@ public class GameBoard {
         // Keep canvas size based on rows and cols
         gameCanvas.setWidth(COLS * CELL_SIZE);
         gameCanvas.setHeight(ROWS * CELL_SIZE);
-            redraw();
+        redraw();
     }
 
     /** PUBLIC GETTERS */
@@ -337,7 +334,7 @@ public class GameBoard {
         }
     }
 
-    /** Flash animation for cleared lines */
+    /** Flash animation for cleared lines (unchanged) */
     public void flashClearedLines(int[] rows, int count, Runnable callback) {
         if (count <= 0) { callback.run(); return; }
 

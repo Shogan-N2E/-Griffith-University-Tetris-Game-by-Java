@@ -18,6 +18,7 @@ public class Game {
     private final GameBoard gameBoard;
 
     private Tetromino activePiece;
+    private Tetromino nextPiece;
     private int pieceRow;
     private int pieceCol;
     private boolean isPaused = false;
@@ -47,15 +48,20 @@ public class Game {
         scoreManager.reset(0);
         scoreManager.setInitialLevel(0, config.getInitialLevel());
         resetBoard();
-        spawnPiece();
+
+        // Initialize the first activePiece and nextPiece
+        nextPiece = TetrominoFactory.createRandomTetromino();
+        spawnPieceFromNext(); // sets activePiece and generates new nextPiece
 
         // Update ControlPanel from GameConfig
         if (gameBoard != null && gameBoard.getControlPanel() != null) {
             gameBoard.getControlPanel().setPlayerType(config.getPlayerOneType());
-            gameBoard.getControlPanel().setPlayerType(config.getPlayerTwoType());
             gameBoard.getControlPanel().setInitialLevel(config.getInitialLevel());
-            gameBoard.getControlPanel().setLevel(config.getInitialLevel()); // Current starts = Initial
-            gameBoard.getControlPanel().setLineCleared(0);
+            gameBoard.getControlPanel().setLevel(scoreManager.getCurrentLevel(0));
+            gameBoard.getControlPanel().setLineCleared(scoreManager.getTotalLinesCleared(0));
+
+            // Show first nextPiece
+            gameBoard.getControlPanel().setNextBlock(nextPiece.getPreviewRectangles());
         }
 
         timeline = new Timeline(new KeyFrame(Duration.millis(500), e -> { if (!isPaused) update(); }));
@@ -66,13 +72,24 @@ public class Game {
         audio.setMusic(config.isMusicOn());
     }
 
-    /** --- Spawn a new piece --- */
-    private void spawnPiece() {
-        activePiece = new Tetromino(Tetromino.Type.values()[(int) (Math.random() * 7)]);
+    /** --- Spawn a new piece from nextPiece --- */
+    private void spawnPieceFromNext() {
+        activePiece = nextPiece; // current active piece
         pieceRow = 0;
         pieceCol = COLS / 2 - 1;
+
+        // generate new nextPiece
+        nextPiece = TetrominoFactory.createRandomTetromino();
+        updateNextBlockPreview();
+
         if (!canMove(pieceRow, pieceCol)) {
             handleGameOver(0);
+        }
+    }
+
+    private void updateNextBlockPreview() {
+        if (gameBoard != null && gameBoard.getControlPanel() != null && nextPiece != null) {
+            gameBoard.getControlPanel().setNextBlock(nextPiece.getPreviewRectangles());
         }
     }
 
@@ -100,7 +117,7 @@ public class Game {
             handleGameOver(0);
         } else {
             activePiece = null;
-            spawnPiece();
+            spawnPieceFromNext();
         }
     }
 
@@ -120,23 +137,25 @@ public class Game {
             }
         }
 
+        final boolean[][] boardCopy = new boolean[ROWS][COLS];
+        for (int r = 0; r < ROWS; r++)
+            for (int c = 0; c < COLS; c++)
+                boardCopy[r][c] = board[r][c] == 1;
+
         if (clearedCount > 0) {
             if (audio.isSoundOn()) audio.playLineClear();
             final int finalClearedCount = clearedCount;
-            final boolean[][] boardCopy = new boolean[ROWS][COLS];
-            for (int r = 0; r < ROWS; r++)
-                for (int c = 0; c < COLS; c++)
-                    boardCopy[r][c] = board[r][c] == 1;
 
             gameBoard.flashClearedLines(clearedRows, clearedCount, () -> {
                 scoreManager.addClearedLines(0, finalClearedCount);
                 gameBoard.setBoard(boardCopy);
+
+                // Update ControlPanel
+                gameBoard.getControlPanel().setScore(scoreManager.getScore(0));
+                gameBoard.getControlPanel().setLineCleared(scoreManager.getTotalLinesCleared(0));
+                gameBoard.getControlPanel().setLevel(scoreManager.getCurrentLevel(0));
             });
         } else {
-            final boolean[][] boardCopy = new boolean[ROWS][COLS];
-            for (int r = 0; r < ROWS; r++)
-                for (int c = 0; c < COLS; c++)
-                    boardCopy[r][c] = board[r][c] == 1;
             gameBoard.setBoard(boardCopy);
         }
     }
@@ -190,15 +209,13 @@ public class Game {
     public void pauseGame(boolean byBack) {
         if (isGameOver || isPaused) return;
         isPaused = true;
-        System.out.println("pauseGame() called byBack=" + byBack + ", isPaused=" + isPaused);
-        gameBoard.getControlPanel().showMessage("Game is paused.\nPress P to continue.");
+
         if (timeline != null) timeline.pause();
     }
 
     public void resumeGame() {
         if (isGameOver || !isPaused) return;
         isPaused = false;
-        System.out.println("resumeGame() called, isPaused=" + isPaused);
         gameBoard.getControlPanel().clearMessage();
         if (timeline != null) timeline.play();
     }
@@ -223,11 +240,16 @@ public class Game {
     public boolean isPaused() { return isPaused; }
     public boolean isGameOver() { return isGameOver; }
 
+    /** --- Expose ScoreManager for bindings / dialogs --- */
+    public ScoreManager getScoreManager() {
+        return scoreManager;
+    }
+
     /** --- Show ScoreDialog if current score is in top 10 --- */
     public void showScoreIfTopTen() {
         int playerIndex = 0; // single-player mode
-        if (scoreManager.isTopScore(playerIndex)) { // checks top 10
-            String configStr = COLS + "*" + ROWS + "(" + scoreManager.getLevel(playerIndex) + ") "
+        if (scoreManager.isTopScore(playerIndex)) {
+            String configStr = COLS + "*" + ROWS + "(" + scoreManager.getCurrentLevel(playerIndex) + ") "
                     + config.getPlayerOneType() + " Single";
             ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
             dialog.showAndWait();
@@ -246,10 +268,9 @@ public class Game {
         isGameOver = true;
         if (audio.isSoundOn()) audio.playGameOver();
 
-        String configStr = COLS + "*" + ROWS + "(" + scoreManager.getLevel(playerIndex) + ") "
+        String configStr = COLS + "*" + ROWS + "(" + scoreManager.getCurrentLevel(playerIndex) + ") "
                 + config.getPlayerOneType() + " Single";
 
-        // Show ScoreDialog only, no message
         ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
         dialog.showAndWait();
     }

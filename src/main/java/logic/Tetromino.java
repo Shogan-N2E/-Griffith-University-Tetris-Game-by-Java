@@ -1,5 +1,8 @@
 package logic;
 
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+
 public class Tetromino {
     public enum Type {
         I, O, T, S, Z, J, L
@@ -81,10 +84,38 @@ public class Tetromino {
         throw new IllegalStateException("Invalid Tetromino type or rotation");
     }
 
+    // Get blocks positions if rotated once (without modifying actual rotation)
     public int[][] getRotatedBlocks() {
         rotation = (rotation + 1) % 4;
         int[][] rotated = getBlocks();
         rotation = (rotation + 3) % 4; // revert
         return rotated;
+    }
+
+    /** --- Helper for ControlPanel next-block preview --- */
+    public Rectangle[] getPreviewRectangles() {
+        int[][] blocks = getBlocks();
+        Rectangle[] preview = new Rectangle[blocks.length];
+        Color color = getColorByType(type);
+        for (int i = 0; i < blocks.length; i++) {
+            Rectangle r = new Rectangle(10, 10, color); // javafx.scene.shape.Rectangle
+            r.setStroke(Color.BLACK);
+            r.setStrokeWidth(1);
+            preview[i] = r;
+        }
+        return preview;
+    }
+
+    // helper to assign color to each type
+    private Color getColorByType(Type type) {
+        return switch (type) {
+            case I -> Color.CYAN;
+            case O -> Color.YELLOW;
+            case T -> Color.PURPLE;
+            case S -> Color.GREEN;
+            case Z -> Color.RED;
+            case J -> Color.BLUE;
+            case L -> Color.ORANGE;
+        };
     }
 }
