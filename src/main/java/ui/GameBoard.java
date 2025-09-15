@@ -21,10 +21,12 @@ import logic.Tetromino;
 import audio.AudioManager;
 
 public class GameBoard {
+
+    // Define a fixed cell size
+    private static final double CELL_SIZE = 20; // 20 pixels per square cell
+
     private final int COLS;
     private final int ROWS;
-    private static final double MAX_CANVAS_WIDTH = 400;
-    private static final double MAX_CANVAS_HEIGHT = 650;
 
     private VBox root;
     private Canvas gameCanvas;
@@ -78,7 +80,7 @@ public class GameBoard {
         authorLabel.getStyleClass().add("author-label");
 
         // Canvas
-        gameCanvas = new Canvas(MAX_CANVAS_WIDTH, MAX_CANVAS_HEIGHT);
+        gameCanvas = new Canvas(COLS * CELL_SIZE, ROWS * CELL_SIZE);
         StackPane canvasWrapper = new StackPane(gameCanvas);
         canvasWrapper.getStyleClass().add("game-canvas-wrapper");
         gameCanvas.getStyleClass().add("game-canvas");
@@ -220,16 +222,10 @@ public class GameBoard {
 
     /** CANVAS RESIZING */
     private void resizeCanvas(Pane layer) {
-        double availableWidth = layer.getWidth() / 2;
-        double availableHeight = layer.getHeight() - 100;
-        if (availableWidth <= 0 || availableHeight <= 0) return;
-        double canvasWidth = Math.min(availableWidth, MAX_CANVAS_WIDTH);
-        double canvasHeight = Math.min(canvasWidth * 2, Math.min(availableHeight, MAX_CANVAS_HEIGHT));
-        if (gameCanvas.getWidth() != canvasWidth || gameCanvas.getHeight() != canvasHeight) {
-            gameCanvas.setWidth(canvasWidth);
-            gameCanvas.setHeight(canvasHeight);
+        // Keep canvas size based on rows and cols
+        gameCanvas.setWidth(COLS * CELL_SIZE);
+        gameCanvas.setHeight(ROWS * CELL_SIZE);
             redraw();
-        }
     }
 
     /** PUBLIC GETTERS */
@@ -249,30 +245,44 @@ public class GameBoard {
         GraphicsContext gc = gameCanvas.getGraphicsContext2D();
         gc.setStroke(Color.DARKGRAY);
         gc.setLineWidth(1);
-        double cellWidth = gameCanvas.getWidth() / COLS;
-        double cellHeight = gameCanvas.getHeight() / ROWS;
-        for (int i = 0; i <= ROWS; i++) gc.strokeLine(0, i * cellHeight, gameCanvas.getWidth(), i * cellHeight);
-        for (int j = 0; j <= COLS; j++) gc.strokeLine(j * cellWidth, 0, j * cellWidth, gameCanvas.getHeight());
+
+        for (int r = 0; r <= ROWS; r++) {
+            gc.strokeLine(0, r * CELL_SIZE, COLS * CELL_SIZE, r * CELL_SIZE);
+        }
+        for (int c = 0; c <= COLS; c++) {
+            gc.strokeLine(c * CELL_SIZE, 0, c * CELL_SIZE, ROWS * CELL_SIZE);
+        }
     }
 
     private void drawBoard() {
         GraphicsContext gc = gameCanvas.getGraphicsContext2D();
         gc.setFill(Color.BLUE);
-        double cellWidth = gameCanvas.getWidth() / COLS;
-        double cellHeight = gameCanvas.getHeight() / ROWS;
+
         for (int r = 0; r < ROWS; r++)
             for (int c = 0; c < COLS; c++)
-                if (board[r][c]) gc.fillRect(c * cellWidth + 1, r * cellHeight + 1, cellWidth - 2, cellHeight - 2);
+                if (board[r][c])
+                    gc.fillRect(c * CELL_SIZE + 1, r * CELL_SIZE + 1, CELL_SIZE - 2, CELL_SIZE - 2);
     }
 
     private void drawTempBoard() {
         GraphicsContext gc = gameCanvas.getGraphicsContext2D();
         gc.setFill(Color.RED);
-        double cellWidth = gameCanvas.getWidth() / COLS;
-        double cellHeight = gameCanvas.getHeight() / ROWS;
+
         for (int r = 0; r < ROWS; r++)
             for (int c = 0; c < COLS; c++)
-                if (tempBoard[r][c]) gc.fillRect(c * cellWidth + 1, r * cellHeight + 1, cellWidth - 2, cellHeight - 2);
+                if (tempBoard[r][c])
+                    gc.fillRect(c * CELL_SIZE + 1, r * CELL_SIZE + 1, CELL_SIZE - 2, CELL_SIZE - 2);
+    }
+
+    // Optional: helper to dynamically update rows/cols during runtime
+    public void updateGridSize(int cols, int rows) {
+        if (cols != COLS || rows != ROWS) {
+            board = new boolean[rows][cols];
+            tempBoard = new boolean[rows][cols];
+            gameCanvas.setWidth(cols * CELL_SIZE);
+            gameCanvas.setHeight(rows * CELL_SIZE);
+            redraw();
+        }
     }
 
     /** Board manipulation */

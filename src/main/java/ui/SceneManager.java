@@ -25,7 +25,7 @@ public class SceneManager {
         return inputHandler;
     }
 
-    private static final double DESIGN_WIDTH = 600;
+    private static final double DESIGN_WIDTH = 1000;
     private static final double DESIGN_HEIGHT = 852;
     private static final double ASPECT_RATIO = DESIGN_WIDTH / DESIGN_HEIGHT;
     private static boolean splashShown = false;
