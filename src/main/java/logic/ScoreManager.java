@@ -4,25 +4,23 @@ import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class ScoreManager {
-    private int[] score;             // player's current score
-    private int[] initialLevel;      // starting level from config
-    private int[] totalLinesCleared; // total lines cleared for level calculation
+    private int[] score;
+    private int[] initialLevel;
+    private int[] totalLinesCleared;
 
-    private static final int PLAYER_COUNT = 1; // single-player mode
+    private static final int PLAYER_COUNT = 1;
 
-    // Observable properties for each player
     private final IntegerProperty[] scores = new IntegerProperty[PLAYER_COUNT];
     private final IntegerProperty[] linesCleared = new IntegerProperty[PLAYER_COUNT];
     private final IntegerProperty[] levels = new IntegerProperty[PLAYER_COUNT];
 
-    // High scores list
-    private List<Score> highScores = new ArrayList<>();
+    private static List<Score> highScores = new ArrayList<>();
 
     public ScoreManager() {
-        // single-player mode
         score = new int[PLAYER_COUNT];
         initialLevel = new int[PLAYER_COUNT];
         totalLinesCleared = new int[PLAYER_COUNT];
@@ -33,29 +31,24 @@ public class ScoreManager {
             levels[i] = new SimpleIntegerProperty(0);
         }
 
-        // Optional: add some dummy high scores
-        highScores.add(new Score("Tom", 869613, "8*15(10) External Double"));
-        highScores.add(new Score("Anna", 754231, "8*15(10) AI Double"));
-        highScores.add(new Score("Jerry", 623157, "10*20(2) AI Single"));
-        highScores.add(new Score("Steven", 413218, "13*25(10) Human Single"));
+        loadHighScores();
     }
 
-    /** --- Add cleared lines for a player --- */
+    // --- Score update methods ---
+
     public void addClearedLines(int playerIndex, int lines) {
         if (playerIndex < 0 || playerIndex >= PLAYER_COUNT) return;
 
         totalLinesCleared[playerIndex] += lines;
         linesCleared[playerIndex].set(totalLinesCleared[playerIndex]);
 
-        // Score update
-        score[playerIndex] += calculateScore(lines);
+        int pointsEarned = calculateScore(lines, playerIndex);
+        score[playerIndex] += pointsEarned;
         scores[playerIndex].set(score[playerIndex]);
 
-        // Update level automatically: level up every 10 lines
         levels[playerIndex].set(initialLevel[playerIndex] + totalLinesCleared[playerIndex] / 10);
     }
 
-    /** --- Add points directly to score --- */
     public void addScore(int playerIndex, int points) {
         if (playerIndex < 0 || playerIndex >= PLAYER_COUNT) return;
 
@@ -63,39 +56,46 @@ public class ScoreManager {
         scores[playerIndex].set(score[playerIndex]);
     }
 
-    private int calculateScore(int lines) {
-        return switch (lines) {
+    private int calculateScore(int lines, int playerIndex) {
+        int baseScore = switch (lines) {
             case 1 -> 100;
             case 2 -> 300;
             case 3 -> 600;
             case 4 -> 1000;
             default -> 0;
         };
+        return baseScore * levels[playerIndex].get();
     }
 
-    /** --- Reset player --- */
     public void reset(int playerIndex) {
         if (playerIndex < 0 || playerIndex >= PLAYER_COUNT) return;
 
         score[playerIndex] = 0;
         totalLinesCleared[playerIndex] = 0;
-        linesCleared[playerIndex].set(0);
         scores[playerIndex].set(0);
+        linesCleared[playerIndex].set(0);
         levels[playerIndex].set(initialLevel[playerIndex]);
     }
 
-    /** --- Getters for properties (for binding) --- */
+    // --- Getters ---
+
     public IntegerProperty scoreProperty(int playerIndex) { return scores[playerIndex]; }
     public IntegerProperty linesClearedProperty(int playerIndex) { return linesCleared[playerIndex]; }
     public IntegerProperty levelProperty(int playerIndex) { return levels[playerIndex]; }
 
-    /** --- Direct value getters --- */
     public int getScore(int playerIndex) { return score[playerIndex]; }
     public int getTotalLinesCleared(int playerIndex) { return totalLinesCleared[playerIndex]; }
     public int getCurrentLevel(int playerIndex) { return levels[playerIndex].get(); }
     public int getInitialLevel(int playerIndex) { return initialLevel[playerIndex]; }
 
-    /** --- High score management --- */
+    public void setInitialLevel(int playerIndex, int level) {
+        if (playerIndex < 0 || playerIndex >= PLAYER_COUNT) return;
+        initialLevel[playerIndex] = level;
+        levels[playerIndex].set(level);
+    }
+
+    // --- High Score Management ---
+
     public boolean isTopScore(int playerIndex) {
         int currentScore = getScore(playerIndex);
         if (highScores.size() < 10) return true;
@@ -107,22 +107,31 @@ public class ScoreManager {
     }
 
     public void submitHighScore(int playerIndex, String playerName, String config) {
-        int playerScore = getScore(playerIndex);
-        highScores.add(new Score(playerName, playerScore, config));
+        Score newScore = new Score(playerName, getScore(playerIndex), config);
+        highScores.add(newScore);
 
-        // Sort descending by score
         highScores.sort((a, b) -> Integer.compare(b.getScore(), a.getScore()));
 
-        // Keep only top 10 scores
-        if (highScores.size() > 10) {
+        if (highScores.size() > 10)
             highScores = new ArrayList<>(highScores.subList(0, 10));
+
+        saveHighScores();
+    }
+
+    public void clearHighScores() {
+        highScores.clear();
+        saveHighScores();
+    }
+
+    private void loadHighScores() {
+        // Placeholder: could load from file/db
+        if (highScores.isEmpty()) {
+            // Empty list initially
         }
     }
 
-    /** --- Set initial level externally --- */
-    public void setInitialLevel(int playerIndex, int level) {
-        if (playerIndex < 0 || playerIndex >= PLAYER_COUNT) return;
-        initialLevel[playerIndex] = level;
-        levels[playerIndex].set(level);
+    private void saveHighScores() {
+        // Placeholder for persistence
+        System.out.println("High scores saved: " + highScores.size());
     }
 }

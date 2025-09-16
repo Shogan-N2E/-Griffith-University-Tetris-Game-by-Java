@@ -8,6 +8,7 @@ import javafx.scene.layout.Pane;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import logic.Game;
+import logic.ScoreManager;
 
 /**
  * Manages scene transitions for the Tetris application.
@@ -20,6 +21,9 @@ public class SceneManager {
 
     // Shared InputHandler instance
     private static final InputHandler inputHandler = new InputHandler();
+
+    // Shared ScoreManager instance for the whole app
+    private static final ScoreManager scoreManager = new ScoreManager();
 
     public static InputHandler getInputHandler() {
         return inputHandler;
@@ -109,7 +113,7 @@ public class SceneManager {
     }
 
     public static void showHighScoreScreen() {
-        HighScoreScreen highScore = new HighScoreScreen(SceneManager::showMainScreen);
+        HighScoreScreen highScore = new HighScoreScreen(scoreManager, SceneManager::showMainScreen);
         Scene scene = new Scene(highScore.getRoot());
         bindSceneToStage(scene, highScore.getRoot());
         applyStyles(scene);
