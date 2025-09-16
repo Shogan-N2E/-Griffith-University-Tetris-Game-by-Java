@@ -8,11 +8,13 @@ import javafx.geometry.Pos;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import logic.ScoreManager;
+import javafx.stage.Stage;
 
 /**
  * ScoreDisplay component for showing game statistics.
  * Automatically updates score, level, and lines cleared based on ScoreManager.
  * Level increases every 10 lines cleared.
+ * Integrates with HighScoreScreen through ScoreDialog.
  */
 public class ScoreDisplay extends VBox {
     // Reactive properties
@@ -31,10 +33,14 @@ public class ScoreDisplay extends VBox {
 
     private final ScoreManager scoreManager;
     private final int playerIndex;
+    private final Stage parentStage;
+    private final String gameConfig;
 
-    public ScoreDisplay(ScoreManager scoreManager, int playerIndex) {
+    public ScoreDisplay(ScoreManager scoreManager, int playerIndex, Stage parentStage, String gameConfig) {
         this.scoreManager = scoreManager;
         this.playerIndex = playerIndex;
+        this.parentStage = parentStage;
+        this.gameConfig = gameConfig;
 
         initializeUI();
         bindPropertiesToUI();
@@ -94,6 +100,17 @@ public class ScoreDisplay extends VBox {
         level.set(currentLevel);
     }
 
+    /**
+     * Check if current score qualifies for high score and show dialog if it does
+     */
+    public void checkAndShowHighScoreDialog() {
+        if (scoreManager.isTopScore(playerIndex)) { // Changed from isHighScore to isTopScore
+            ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, gameConfig);
+            dialog.initOwner(parentStage);
+            dialog.showAndWait();
+        }
+    }
+
     /** --- Reset display to initial state --- */
     public void reset() {
         score.set(0);
@@ -107,4 +124,9 @@ public class ScoreDisplay extends VBox {
     public IntegerProperty initialLevelProperty() { return initialLevel; }
     public IntegerProperty linesClearedProperty() { return linesCleared; }
     public StringProperty playerTypeProperty() { return playerType; }
+
+    // Get current score value
+    public int getCurrentScore() {
+        return score.get();
+    }
 }

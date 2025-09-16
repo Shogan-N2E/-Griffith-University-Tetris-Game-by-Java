@@ -11,25 +11,26 @@ import util.ScoreComparator;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.ArrayList;
 
 public class HighScoreScreen extends ScreenBase {
+
     private VBox root;
     private GridPane scoresGrid;
+    private ScoreManager scoreManager;
     private List<Score> topScores;
 
-    public HighScoreScreen(Runnable onBack) {
+    public HighScoreScreen(ScoreManager scoreManager, Runnable onBack) {
+        this.scoreManager = scoreManager; // use shared instance
 
-        // Title (centered, lowered a bit with padding)
+        // Title
         Label title = new Label("High Scores");
         title.getStyleClass().add("title-text");
-
         VBox titleBox = new VBox(title);
         titleBox.setAlignment(Pos.CENTER);
-        titleBox.setPadding(new Insets(20, 0, 10, 0)); // push it down a bit
+        titleBox.setPadding(new Insets(20, 0, 10, 0));
 
-        // Clear button (right aligned under title)
-        Button clearBtn = new Button("Clear High Score");
+        // Clear Button
+        Button clearBtn = new Button("Clear High Scores");
         clearBtn.getStyleClass().add("clear-btn");
         clearBtn.setOnAction(e -> clearTopScores());
 
@@ -37,20 +38,20 @@ public class HighScoreScreen extends ScreenBase {
         clearRow.setAlignment(Pos.CENTER_RIGHT);
         clearRow.setPadding(new Insets(0, 40, 10, 40));
 
-        // Header grid
+        // Grid
         scoresGrid = new GridPane();
         scoresGrid.setHgap(20);
         scoresGrid.setVgap(10);
-        scoresGrid.setPadding(new Insets(0, 40, 0, 40)); // add margins from window
+        scoresGrid.setPadding(new Insets(0, 40, 0, 40));
         scoresGrid.getStyleClass().add("scores-grid");
 
         addHeaderRow();
 
-        // Load scores + data
+        // Load and show scores
         loadScores();
         refreshScores();
 
-        // Back button
+        // Back Button
         Button backBtn = new Button("Back");
         backBtn.getStyleClass().add("back-button");
         backBtn.setOnAction(e -> onBack.run());
@@ -59,7 +60,7 @@ public class HighScoreScreen extends ScreenBase {
         Label footer = new Label("Author: PG1");
         footer.getStyleClass().add("author-label");
 
-        // Root
+        // Root layout
         root = new VBox(15, titleBox, clearRow, scoresGrid, backBtn, footer);
         root.setAlignment(Pos.TOP_CENTER);
         root.getStyleClass().add("root");
@@ -79,23 +80,12 @@ public class HighScoreScreen extends ScreenBase {
     }
 
     private void loadScores() {
-        topScores = new ScoreManager().getHighScores();
-
-        if (topScores == null || topScores.isEmpty()) {
-            topScores = new ArrayList<>();
-            topScores.add(new Score("Tom", 869613, "8*15(10) External Double"));
-            topScores.add(new Score("Anna", 754231, "8*15(10) AI Double"));
-            topScores.add(new Score("Jerry", 623157, "10*20(2) AI Single"));
-            topScores.add(new Score("Steven", 413218, "13*25(10) Human Single"));
-        }
-        while (topScores.size() < 10) {
-            topScores.add(new Score("-", 0, "-"));
-        }
+        topScores = scoreManager.getHighScores();
         Collections.sort(topScores, new ScoreComparator());
     }
 
     private void refreshScores() {
-        // clear old rows but keep header
+        // remove old rows but keep header
         scoresGrid.getChildren().removeIf(node -> GridPane.getRowIndex(node) != null && GridPane.getRowIndex(node) > 0);
 
         for (int i = 0; i < topScores.size(); i++) {
@@ -107,25 +97,24 @@ public class HighScoreScreen extends ScreenBase {
             Label name = new Label(s.getName());
             name.setPrefWidth(150);
 
-            Label score = new Label(s.getScore() > 0 ? String.valueOf(s.getScore()) : "-");
-            score.setPrefWidth(120);
+            Label scoreLabel = new Label(s.getScore() > 0 ? String.valueOf(s.getScore()) : "-");
+            scoreLabel.setPrefWidth(120);
 
             Label config = new Label(s.getConfig() != null ? s.getConfig() : "-");
             config.setPrefWidth(250);
 
             scoresGrid.add(rank, 0, i + 1);
             scoresGrid.add(name, 1, i + 1);
-            scoresGrid.add(score, 2, i + 1);
+            scoresGrid.add(scoreLabel, 2, i + 1);
             scoresGrid.add(config, 3, i + 1);
         }
     }
 
+    /** Clear all high scores persistently */
     private void clearTopScores() {
-        topScores.clear();
-        for (int i = 0; i < 10; i++) {
-            topScores.add(new Score("-", 0, "-"));
-        }
-        refreshScores();
+        scoreManager.clearHighScores(); // clears in memory and persists
+        loadScores();                   // reload empty list
+        refreshScores();                // refresh UI immediately
     }
 
     @Override
