@@ -5,6 +5,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.*;
+import javafx.scene.control.ScrollPane;
 import logic.Score;
 import logic.ScoreManager;
 import util.ScoreComparator;
@@ -51,37 +52,75 @@ public class HighScoreScreen extends ScreenBase {
         loadScores();
         refreshScores();
 
-        // Back Button
+        // Wrap GridPane in VBox to center horizontally
+        VBox tableWrapper = new VBox(scoresGrid);
+        tableWrapper.setAlignment(Pos.TOP_CENTER); // horizontal center
+        tableWrapper.setPadding(new Insets(0, 0, 0, 0));
+
+        // Wrap VBox in vertical ScrollPane
+        ScrollPane scrollPane = new ScrollPane(tableWrapper);
+        scrollPane.setFitToWidth(false); // important: don't stretch GridPane
+        scrollPane.setFitToHeight(true);
+        scrollPane.setStyle("-fx-background: transparent; -fx-background-color: #dfeff5;");
+        scrollPane.setPrefHeight(550); // max height for scrolling
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER); // hide horizontal scrollbar
+
+        // Bottom bar with Back button and author label
         Button backBtn = new Button("Back");
         backBtn.getStyleClass().add("back-button");
         backBtn.setOnAction(e -> onBack.run());
 
-        // Author
         Label footer = new Label("Author: PG1");
         footer.getStyleClass().add("author-label");
 
+        VBox bottomBar = new VBox(10, backBtn, footer);
+        bottomBar.setAlignment(Pos.CENTER);
+        bottomBar.setPadding(new Insets(10, 0, 20, 0));
+
         // Root layout
-        root = new VBox(15, titleBox, clearRow, scoresGrid, backBtn, footer);
+        root = new VBox(15, titleBox, clearRow, scrollPane, bottomBar);
         root.setAlignment(Pos.TOP_CENTER);
         root.getStyleClass().add("root");
     }
 
     private void addHeaderRow() {
-        String[] headers = {"#", "Names", "Scores", "Configurations"};
-        int[] widths = {50, 150, 120, 250};
+        // Create an HBox for headers, same spacing as row HBoxes
+        HBox headerRow = new HBox(10);
+        headerRow.setAlignment(Pos.CENTER);
+        headerRow.getStyleClass().add("header-row"); // optional, for styling
 
-        for (int i = 0; i < headers.length; i++) {
-            Label lbl = new Label(headers[i]);
-            lbl.getStyleClass().add("header-label");
-            lbl.setPrefWidth(widths[i]);
-            lbl.setAlignment(Pos.CENTER_LEFT);
-            scoresGrid.add(lbl, i, 0);
-        }
+        Label rankHeader = new Label("#");
+        rankHeader.setPrefWidth(100);
+        rankHeader.setAlignment(Pos.CENTER);
+        rankHeader.getStyleClass().add("header-label");
+
+        Label nameHeader = new Label("Names");
+        nameHeader.setPrefWidth(200);
+        nameHeader.setAlignment(Pos.CENTER);
+        nameHeader.getStyleClass().add("header-label");
+
+        Label scoreHeader = new Label("Scores");
+        scoreHeader.setPrefWidth(200);
+        scoreHeader.setAlignment(Pos.CENTER);
+        scoreHeader.getStyleClass().add("header-label");
+
+        Label configHeader = new Label("Configurations");
+        configHeader.setPrefWidth(300);
+        configHeader.setAlignment(Pos.CENTER);
+        configHeader.getStyleClass().add("header-label");
+
+        // Add labels to HBox
+        headerRow.getChildren().addAll(rankHeader, nameHeader, scoreHeader, configHeader);
+
+        // Add HBox to GridPane spanning all columns
+        scoresGrid.add(headerRow, 0, 0, 4, 1);
     }
+
 
     private void loadScores() {
         topScores = scoreManager.getHighScores();
         Collections.sort(topScores, new ScoreComparator());
+        System.out.println("Loaded scores: " + topScores.size());
     }
 
     private void refreshScores() {
@@ -91,22 +130,36 @@ public class HighScoreScreen extends ScreenBase {
         for (int i = 0; i < topScores.size(); i++) {
             Score s = topScores.get(i);
 
+            // Create row container for styling
+            HBox row = new HBox(0);
+            row.setAlignment(Pos.CENTER);
+            row.getStyleClass().add(i % 2 == 0 ? "row-blue" : "row-green"); // alternating colors
+
             Label rank = new Label("(" + (i + 1) + ")");
-            rank.setPrefWidth(50);
+            rank.setPrefWidth(100);
+            rank.getStyleClass().add("high-score-label");
+            rank.setAlignment(Pos.CENTER);
 
             Label name = new Label(s.getName());
-            name.setPrefWidth(150);
+            name.setPrefWidth(200);
+            name.getStyleClass().add("high-score-label");
+            name.setAlignment(Pos.CENTER);
 
             Label scoreLabel = new Label(s.getScore() > 0 ? String.valueOf(s.getScore()) : "-");
-            scoreLabel.setPrefWidth(120);
+            scoreLabel.setPrefWidth(200);
+            scoreLabel.getStyleClass().add("high-score-label");
+            scoreLabel.setAlignment(Pos.CENTER);
 
             Label config = new Label(s.getConfig() != null ? s.getConfig() : "-");
-            config.setPrefWidth(250);
+            config.setPrefWidth(300);
+            config.getStyleClass().add("high-score-label");
+            config.setAlignment(Pos.CENTER);
 
-            scoresGrid.add(rank, 0, i + 1);
-            scoresGrid.add(name, 1, i + 1);
-            scoresGrid.add(scoreLabel, 2, i + 1);
-            scoresGrid.add(config, 3, i + 1);
+            // Add labels to row
+            row.getChildren().addAll(rank, name, scoreLabel, config);
+
+            // Add row to the GridPane
+            scoresGrid.add(row, 0, i + 1, 4, 1); // span all 4 columns
         }
     }
 

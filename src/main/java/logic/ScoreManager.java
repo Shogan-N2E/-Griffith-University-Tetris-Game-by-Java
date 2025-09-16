@@ -64,7 +64,7 @@ public class ScoreManager {
             case 4 -> 1000;
             default -> 0;
         };
-        return baseScore * levels[playerIndex].get();
+        return baseScore;
     }
 
     public void reset(int playerIndex) {
