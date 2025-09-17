@@ -42,7 +42,7 @@ public class HighScoreScreen extends ScreenBase {
         // Grid
         scoresGrid = new GridPane();
         scoresGrid.setHgap(20);
-        scoresGrid.setVgap(10);
+        scoresGrid.setVgap(20);
         scoresGrid.setPadding(new Insets(0, 40, 0, 40));
         scoresGrid.getStyleClass().add("scores-grid");
 
@@ -62,7 +62,7 @@ public class HighScoreScreen extends ScreenBase {
         scrollPane.setFitToWidth(false); // important: don't stretch GridPane
         scrollPane.setFitToHeight(true);
         scrollPane.setStyle("-fx-background: transparent; -fx-background-color: #dfeff5;");
-        scrollPane.setPrefHeight(550); // max height for scrolling
+        scrollPane.setPrefHeight(500); // max height for scrolling
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER); // hide horizontal scrollbar
 
         // Bottom bar with Back button and author label
@@ -94,17 +94,17 @@ public class HighScoreScreen extends ScreenBase {
         rankHeader.setAlignment(Pos.CENTER);
         rankHeader.getStyleClass().add("header-label");
 
-        Label nameHeader = new Label("Names");
+        Label nameHeader = new Label("Name");
         nameHeader.setPrefWidth(200);
         nameHeader.setAlignment(Pos.CENTER);
         nameHeader.getStyleClass().add("header-label");
 
-        Label scoreHeader = new Label("Scores");
+        Label scoreHeader = new Label("Score");
         scoreHeader.setPrefWidth(200);
         scoreHeader.setAlignment(Pos.CENTER);
         scoreHeader.getStyleClass().add("header-label");
 
-        Label configHeader = new Label("Configurations");
+        Label configHeader = new Label("Config");
         configHeader.setPrefWidth(300);
         configHeader.setAlignment(Pos.CENTER);
         configHeader.getStyleClass().add("header-label");
@@ -124,14 +124,17 @@ public class HighScoreScreen extends ScreenBase {
     }
 
     private void refreshScores() {
-        // remove old rows but keep header
-        scoresGrid.getChildren().removeIf(node -> GridPane.getRowIndex(node) != null && GridPane.getRowIndex(node) > 0);
+        // Clear old rows except header
+        scoresGrid.getChildren().removeIf(node ->
+                node instanceof HBox && !node.getStyleClass().contains("header-row")
+        );
 
-        for (int i = 0; i < topScores.size(); i++) {
-            Score s = topScores.get(i);
+        // Always show exactly 10 rows
+        for (int i = 0; i < 10; i++) {
+            Score s = (i < topScores.size()) ? topScores.get(i) : null;
 
             // Create row container for styling
-            HBox row = new HBox(0);
+            HBox row = new HBox(10);
             row.setAlignment(Pos.CENTER);
             row.getStyleClass().add(i % 2 == 0 ? "row-blue" : "row-green"); // alternating colors
 
@@ -140,17 +143,17 @@ public class HighScoreScreen extends ScreenBase {
             rank.getStyleClass().add("high-score-label");
             rank.setAlignment(Pos.CENTER);
 
-            Label name = new Label(s.getName());
+            Label name = new Label(s != null ? s.getName() : "---");
             name.setPrefWidth(200);
             name.getStyleClass().add("high-score-label");
             name.setAlignment(Pos.CENTER);
 
-            Label scoreLabel = new Label(s.getScore() > 0 ? String.valueOf(s.getScore()) : "-");
+            Label scoreLabel = new Label(s != null && s.getScore() > 0 ? String.valueOf(s.getScore()) : "0");
             scoreLabel.setPrefWidth(200);
             scoreLabel.getStyleClass().add("high-score-label");
             scoreLabel.setAlignment(Pos.CENTER);
 
-            Label config = new Label(s.getConfig() != null ? s.getConfig() : "-");
+            Label config = new Label(s != null && s.getConfig() != null ? s.getConfig() : "---");
             config.setPrefWidth(300);
             config.getStyleClass().add("high-score-label");
             config.setAlignment(Pos.CENTER);
