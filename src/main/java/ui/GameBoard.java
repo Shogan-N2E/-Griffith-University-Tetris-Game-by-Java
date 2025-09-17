@@ -199,6 +199,9 @@ public class GameBoard {
             controlPanel.bindLevel(sm.levelProperty(0));
             controlPanel.bindLinesCleared(sm.linesClearedProperty(0));
         }
+
+        //Always sync audioStatus with current AudioManager
+        updateAudioStatusLabel();
     }
 
     /** BACK BUTTON HANDLING */
