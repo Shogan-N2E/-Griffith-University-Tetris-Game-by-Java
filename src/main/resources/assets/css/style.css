@@ -324,16 +324,17 @@
     -fx-alignment: center;
 }
 .clear-btn {
-    -fx-pref-width: 200;
-    -fx-pref-height: 50;
-    -fx-font-size: 18px;
+    -fx-font-size: 20px;
     -fx-font-weight: bold;
-    -fx-background-color: #FFD966;
-    -fx-font-weight: bold;
-    -fx-padding: 6 18;
-    -fx-background-radius: 8;
+    -fx-background-color: #f50c20;
+    -fx-text-fill: white;
+    -fx-padding: 5 20;
+    -fx-background-radius: 6px;
     -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.2), 10, 0, 0, 0);
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 4, 0, 0, 2);
+}
+.clear-btn:hover {
+    -fx-background-color: #059c7d;
 }
 
 .scores-grid {

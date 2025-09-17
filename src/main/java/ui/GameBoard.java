@@ -119,15 +119,15 @@ public class GameBoard {
                 () -> { // Yes button
                     exitOverlay.setVisible(false);
 
-                    // Only show ScoreDialog if current score is top 10
-                    if (game != null) {
+                    // Only check score if game is not over
+                    if (game != null && !game.isGameOver()) {
                         game.showScoreIfTopTen();
                     }
 
                     // Return to main screen
                     SceneManager.showMainScreen();
                 },
-                () -> {
+                () -> { // No button
                     exitOverlay.setVisible(false);
                     if (pausedByBack && game != null) {
                         game.resumeGame();
@@ -205,20 +205,20 @@ public class GameBoard {
     private void onBackPressed() {
         if (game == null) return;
 
-        if (game.isGameOver()) {
-            SceneManager.showMainScreen();
-            return;
-        }
+        if (!game.isGameOver()) {
+            // Game playing or paused -> show exit overlay
+            if (!game.isPaused()) {
+                game.pauseGame(true);
+                pausedByBack = true;
+            } else {
+                pausedByBack = false;
+            }
 
-        if (!game.isPaused()) {
-            game.pauseGame(true);
-            pausedByBack = true;
+            exitOverlay.setVisible(true);
+            exitOverlay.toFront();
         } else {
-            pausedByBack = false;
+            SceneManager.showMainScreen();
         }
-
-        exitOverlay.setVisible(true);
-        exitOverlay.toFront();
     }
 
     /** Make Exit dialog draggable */
