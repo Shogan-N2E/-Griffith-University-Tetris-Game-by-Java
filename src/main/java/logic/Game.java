@@ -70,6 +70,7 @@ public class Game {
 
         // Play background music if enabled
         audio.setMusic(config.isMusicOn());
+        audio.setSound(config.isSoundOn());
     }
 
     /** --- Spawn a new piece from nextPiece --- */
@@ -231,10 +232,25 @@ public class Game {
     }
 
     /** --- Audio controls --- */
-    public void toggleMusic() { audio.toggleBackgroundMusic(); }
-    public void toggleSound() { audio.toggleSound(); }
-    public void setMusic(boolean on) { audio.setMusic(on); }
-    public void setSound(boolean on) { audio.setSound(on); }
+    public void toggleMusic() {
+        audio.toggleBackgroundMusic();
+        config.setMusicOn(audio.isMusicOn()); // keep config in sync
+    }
+
+    public void toggleSound() {
+        audio.toggleSound();
+        config.setSoundOn(audio.isSoundOn()); // keep config in sync
+    }
+
+    public void setMusic(boolean on) {
+        audio.setMusic(on);
+        config.setMusicOn(on);
+    }
+
+    public void setSound(boolean on) {
+        audio.setSound(on);
+        config.setSoundOn(on);
+    }
 
     /** --- Status getters --- */
     public boolean isPaused() { return isPaused; }
