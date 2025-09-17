@@ -248,7 +248,9 @@ public class Game {
     /** --- Show ScoreDialog if current score is in top 10 --- */
     public void showScoreIfTopTen() {
         int playerIndex = 0; // single-player mode
-        if (scoreManager.isTopScore(playerIndex)) {
+        int score = scoreManager.getScore(playerIndex);
+
+        if (score > 0 && scoreManager.isTopScore(playerIndex)) {
             String configStr = COLS + "*" + ROWS + "(" + scoreManager.getCurrentLevel(playerIndex) + ") "
                     + config.getPlayerOneType() + " Single";
             ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
@@ -268,10 +270,13 @@ public class Game {
         isGameOver = true;
         if (audio.isSoundOn()) audio.playGameOver();
 
-        String configStr = COLS + "*" + ROWS + "(" + scoreManager.getCurrentLevel(playerIndex) + ") "
-                + config.getPlayerOneType() + " Single";
+        int score = scoreManager.getScore(playerIndex);
+        if (score > 0) {
+            String configStr = COLS + "*" + ROWS + "(" + scoreManager.getCurrentLevel(playerIndex) + ") "
+                    + config.getPlayerOneType() + " Single";
 
-        ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
-        dialog.showAndWait();
+            ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
+            dialog.showAndWait();
+        }
     }
 }
