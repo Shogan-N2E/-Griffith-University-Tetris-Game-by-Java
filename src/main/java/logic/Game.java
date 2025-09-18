@@ -3,6 +3,9 @@ package logic;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.util.Duration;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+
 import ui.GameBoard;
 import ui.ScoreDialog;
 import audio.AudioManager;
@@ -60,8 +63,22 @@ public class Game {
             gameBoard.getControlPanel().setLevel(scoreManager.getCurrentLevel(0));
             gameBoard.getControlPanel().setLineCleared(scoreManager.getTotalLinesCleared(0));
 
-            // Show first nextPiece
-            gameBoard.getControlPanel().setNextBlock(nextPiece.getPreviewRectangles());
+            // Show first nextPiece using real blocks
+            if (nextPiece != null && gameBoard != null && gameBoard.getControlPanel() != null) {
+                // Convert Tetromino blocks to Rectangle array with fill color
+                Rectangle[] previewBlocks = new Rectangle[nextPiece.getBlocks().length];
+                Color color = nextPiece.getColor(); // get tetromino color
+                for (int i = 0; i < nextPiece.getBlocks().length; i++) {
+                    Rectangle r = new Rectangle(nextPiece.getBlocks()[i][0], nextPiece.getBlocks()[i][1]);
+                    r.setFill(color);
+                    previewBlocks[i] = r;
+                }
+                gameBoard.getControlPanel().setNextBlock(
+                        nextPiece.getPreviewRectangles(),
+                        nextPiece.getBlocks()
+                );
+
+            }
         }
 
         timeline = new Timeline(new KeyFrame(Duration.millis(500), e -> { if (!isPaused) update(); }));
@@ -90,9 +107,13 @@ public class Game {
 
     private void updateNextBlockPreview() {
         if (gameBoard != null && gameBoard.getControlPanel() != null && nextPiece != null) {
-            gameBoard.getControlPanel().setNextBlock(nextPiece.getPreviewRectangles());
+            gameBoard.getControlPanel().setNextBlock(
+                    nextPiece.getPreviewRectangles(), // Rectangle[] for preview
+                    nextPiece.getBlocks()             // int[][] positions of blocks
+            );
         }
     }
+
 
     /** --- Lock piece into the board --- */
     private void lockPiece() {

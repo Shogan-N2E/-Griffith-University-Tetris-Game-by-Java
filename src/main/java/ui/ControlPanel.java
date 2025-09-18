@@ -3,6 +3,8 @@ package ui;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.IntegerProperty;
 import javafx.geometry.Pos;
+import javafx.scene.Group;
+
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
@@ -21,7 +23,7 @@ public class ControlPanel extends VBox {
     private Text lineClearedText;
     private Text scoreText;
     private Text nextBlockText;
-    private StackPane nextBlockPlaceholder;
+    private Group nextBlockGroup; // replaces nextBlockPlaceholder
 
     // New for pause message
     private StackPane messageOverlay;
@@ -55,24 +57,11 @@ public class ControlPanel extends VBox {
         nextBlockText = createStyledText("Next Tetromino:", "next-block-text");
         getChildren().add(nextBlockText);
 
-        // Placeholder for next tetromino block
-        nextBlockPlaceholder = new StackPane();
-        nextBlockPlaceholder.getStyleClass().add("next-block-placeholder");
-        nextBlockPlaceholder.setPrefSize(50, 50);
+        // Direct Group for Tetromino preview (no placeholder)
+        nextBlockGroup = new Group();
+        getChildren().add(nextBlockGroup);
 
-        // Light green background box with border
-        Rectangle background = new Rectangle(50, 50, Color.LIGHTGREEN);
-        background.setStroke(Color.BLACK);
-        background.setStrokeWidth(2);
-        nextBlockPlaceholder.getChildren().add(background);
-
-        // Make placeholder square and scale with panel width
-        nextBlockPlaceholder.prefWidthProperty().bind(Bindings.divide(widthProperty(), 3));
-        nextBlockPlaceholder.prefHeightProperty().bind(nextBlockPlaceholder.prefWidthProperty());
-
-        getChildren().add(nextBlockPlaceholder);
-
-        // Message overlay
+       // Message overlay
         messageOverlay = new StackPane();
         messageOverlay.setPickOnBounds(false); // allows clicks to pass through
         messageOverlay.setVisible(false);      // hidden by default
@@ -92,23 +81,42 @@ public class ControlPanel extends VBox {
         return text;
     }
 
-    /** Updates the next tetromino preview */
-    // Add a helper to reset next-block preview cleanly
-    public void setNextBlock(javafx.scene.shape.Rectangle[] blocks) {
-        // Clear previous blocks but keep background rectangle
-        nextBlockPlaceholder.getChildren().setAll(nextBlockPlaceholder.getChildren().get(0));
+    //** Updates the next tetromino preview with real shape */
+    public void setNextBlock(Rectangle[] blocks, int[][] positions) {
+        nextBlockGroup.getChildren().clear();
 
-        // Center the blocks inside the placeholder
-        if (blocks != null) {
-            for (javafx.scene.shape.Rectangle block : blocks) {
-                // Create a new rectangle for preview (avoid rebinding game rectangles)
-                javafx.scene.shape.Rectangle preview = new javafx.scene.shape.Rectangle();
-                preview.widthProperty().bind(nextBlockPlaceholder.prefWidthProperty().divide(4));
-                preview.heightProperty().bind(nextBlockPlaceholder.prefHeightProperty().divide(4));
-                preview.setFill(block.getFill());
-                preview.setStroke(block.getStroke());
-                nextBlockPlaceholder.getChildren().add(preview);
-            }
+        if (blocks == null || positions == null || blocks.length == 0) return;
+
+        // Compute bounding box
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
+        double maxX = Double.MIN_VALUE, maxY = Double.MIN_VALUE;
+        for (int[] pos : positions) {
+            minX = Math.min(minX, pos[0]);
+            minY = Math.min(minY, pos[1]);
+            maxX = Math.max(maxX, pos[0]);
+            maxY = Math.max(maxY, pos[1]);
+        }
+
+        double tetWidth = maxX - minX + 1;
+        double tetHeight = maxY - minY + 1;
+
+        // Decide maximum size for preview
+        double maxSize = 50; // you can adjust as needed
+        double cellSize = maxSize / Math.max(tetWidth, tetHeight);
+
+        // Center offsets
+        double offsetX = (maxSize - tetWidth * cellSize) / 2 - minX * cellSize;
+        double offsetY = (maxSize - tetHeight * cellSize) / 2 - minY * cellSize;
+
+        for (int i = 0; i < blocks.length; i++) {
+            Rectangle r = blocks[i];
+            r.setWidth(cellSize);
+            r.setHeight(cellSize);
+            r.setStroke(Color.BLACK);
+            r.setStrokeWidth(Math.max(1, cellSize * 0.05));
+            r.setTranslateX(positions[i][0] * cellSize + offsetX);
+            r.setTranslateY(positions[i][1] * cellSize + offsetY);
+            nextBlockGroup.getChildren().add(r);
         }
     }
 
