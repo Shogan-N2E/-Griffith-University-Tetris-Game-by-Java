@@ -27,6 +27,11 @@ public class Game {
     private boolean isPaused = false;
     private boolean isGameOver = false;
 
+    private static final double BASE_SPEED = 500.0; // Level 1 falling speed
+    private static final double SPEED_FACTOR = 0.8; // 20% faster per level
+    private static final double MIN_SPEED = 150.0;  // Minimum cap to make the game playable
+    private double currentSpeed = BASE_SPEED;       // track current speed
+
     private final AudioManager audio = AudioManager.getInstance();
     private final GameConfig config;
 
@@ -43,6 +48,11 @@ public class Game {
         scoreManager.setInitialLevel(0, config.getInitialLevel()); // player 0
         board = new int[ROWS][COLS];
         resetBoard();
+    }
+
+    public double calculateSpeedForLevel(int level) {
+        double speed = BASE_SPEED * Math.pow(SPEED_FACTOR, level - 1);
+        return Math.max(speed, MIN_SPEED);
     }
 
     /** --- Start game --- */
@@ -77,17 +87,43 @@ public class Game {
                         nextPiece.getPreviewRectangles(),
                         nextPiece.getBlocks()
                 );
-
             }
         }
 
-        timeline = new Timeline(new KeyFrame(Duration.millis(500), e -> { if (!isPaused) update(); }));
-        timeline.setCycleCount(Timeline.INDEFINITE);
-        timeline.play();
+        updateSpeed(scoreManager.getCurrentLevel(0)); // start at correct speed
+        if (gameBoard != null && gameBoard.getControlPanel() != null) {
+            gameBoard.getControlPanel().setSpeed(getCurrentDropSpeed()); // display correct speed
+        }
 
         // Play background music if enabled
         audio.setMusic(config.isMusicOn());
         audio.setSound(config.isSoundOn());
+    }
+
+    private void updateSpeed(int level) {
+        currentSpeed = calculateSpeedForLevel(level);
+        if (currentSpeed < MIN_SPEED) {
+            currentSpeed = MIN_SPEED;
+        }
+
+        if (timeline != null) {
+            timeline.stop();
+        }
+
+        timeline = new Timeline(new KeyFrame(Duration.millis(currentSpeed), e -> {
+            if (!isPaused) moveTetrominoDown();
+        }));
+        timeline.setCycleCount(Timeline.INDEFINITE);
+        timeline.play();
+
+        // Update speed display immediately
+        if (gameBoard != null && gameBoard.getControlPanel() != null) {
+            gameBoard.getControlPanel().setSpeed(currentSpeed);
+        }
+    }
+
+    public double getCurrentDropSpeed() {
+        return currentSpeed;
     }
 
     /** --- Spawn a new piece from nextPiece --- */
@@ -113,7 +149,6 @@ public class Game {
             );
         }
     }
-
 
     /** --- Lock piece into the board --- */
     private void lockPiece() {
@@ -176,6 +211,9 @@ public class Game {
                 gameBoard.getControlPanel().setScore(scoreManager.getScore(0));
                 gameBoard.getControlPanel().setLineCleared(scoreManager.getTotalLinesCleared(0));
                 gameBoard.getControlPanel().setLevel(scoreManager.getCurrentLevel(0));
+
+                updateSpeed(scoreManager.getCurrentLevel(0)); // adjust falling speed
+                gameBoard.getControlPanel().setSpeed(getCurrentDropSpeed());
             });
         } else {
             gameBoard.setBoard(boardCopy);
@@ -308,12 +346,15 @@ public class Game {
         if (audio.isSoundOn()) audio.playGameOver();
 
         int score = scoreManager.getScore(playerIndex);
-        if (score > 0) {
+        if (score > 0 && scoreManager.isTopScore(playerIndex)) {
             String configStr = COLS + "*" + ROWS + "(" + scoreManager.getCurrentLevel(playerIndex) + ") "
                     + config.getPlayerOneType() + " Single";
 
             ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
             dialog.showAndWait();
+
+            // Submit the high score after showing the dialog
+            scoreManager.submitHighScore(playerIndex, config.getPlayerOneType(), configStr);
         }
     }
 }

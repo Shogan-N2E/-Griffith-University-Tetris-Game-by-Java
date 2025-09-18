@@ -22,6 +22,7 @@ public class ControlPanel extends VBox {
     private Text currentLevelText;
     private Text lineClearedText;
     private Text scoreText;
+    private Text speedText;
     private Text nextBlockText;
     private Group nextBlockGroup; // replaces nextBlockPlaceholder
 
@@ -52,6 +53,10 @@ public class ControlPanel extends VBox {
         // Score section
         scoreText = createStyledText("Score: 0", "score-text");
         getChildren().add(scoreText);
+
+        // Speed section
+        speedText = createStyledText("Speed: 0 ms/drop", "player-info-text");
+        getChildren().add(speedText);
 
         // Next tetromino section
         nextBlockText = createStyledText("Next Tetromino:", "next-block-text");
@@ -134,6 +139,11 @@ public class ControlPanel extends VBox {
     /** Updates the initial level */
     public void setInitialLevel(int level) {
         initialLevelText.setText("Initial Level: " + level);
+    }
+
+    /** Updates the current drop speed */
+    public void setSpeed(double msPerDrop) {
+        speedText.setText("Speed: " + String.format("%.0f", msPerDrop) + " ms/drop");
     }
 
     /** Updates the player type */

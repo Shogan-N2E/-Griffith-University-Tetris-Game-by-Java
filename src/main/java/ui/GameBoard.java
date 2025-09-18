@@ -198,6 +198,15 @@ public class GameBoard {
             controlPanel.bindScore(sm.scoreProperty(0));
             controlPanel.bindLevel(sm.levelProperty(0));
             controlPanel.bindLinesCleared(sm.linesClearedProperty(0));
+
+            // Bind speed to level property
+            sm.levelProperty(0).addListener((obs, oldLevel, newLevel) -> {
+                double speed = game.calculateSpeedForLevel(newLevel.intValue());
+                controlPanel.setSpeed(speed);
+            });
+
+            // Initialize speed display at start
+            controlPanel.setSpeed(game.calculateSpeedForLevel(sm.getCurrentLevel(0)));
         }
 
         //Always sync audioStatus with current AudioManager
@@ -220,6 +229,8 @@ public class GameBoard {
             exitOverlay.setVisible(true);
             exitOverlay.toFront();
         } else {
+            // Game is over -> always check for top score
+            game.showScoreIfTopTen(); // <-- remove isGameOver check inside
             SceneManager.showMainScreen();
         }
     }
@@ -305,7 +316,6 @@ public class GameBoard {
     }
 
     /** Board manipulation */
-    public boolean[][] getBoard() { return board; }
     public void setBoard(boolean[][] newBoard) {
         for (int r = 0; r < ROWS; r++)
             for (int c = 0; c < COLS; c++)
@@ -366,13 +376,4 @@ public class GameBoard {
         audioStatus.setText("Music: " + (audio.isMusicOn() ? "On" : "Off")
                 + "  Sound: " + (audio.isSoundOn() ? "On" : "Off"));
     }
-
-    private int getCols() {
-        return GameConfig.getInstance().getFieldWidth();
-    }
-
-    private int getRows() {
-        return GameConfig.getInstance().getFieldHeight();
-    }
-
 }
