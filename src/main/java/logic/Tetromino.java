@@ -2,6 +2,7 @@ package logic;
 
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.paint.Color;
 
 public class Tetromino {
     public enum Type {
@@ -104,6 +105,18 @@ public class Tetromino {
             preview[i] = r;
         }
         return preview;
+    }
+
+    public Color getColor() {
+        return switch(type) {
+            case I -> Color.CYAN;
+            case O -> Color.YELLOW;
+            case T -> Color.PURPLE;
+            case S -> Color.GREEN;
+            case Z -> Color.RED;
+            case J -> Color.BLUE;
+            case L -> Color.ORANGE;
+        };
     }
 
     // helper to assign color to each type
