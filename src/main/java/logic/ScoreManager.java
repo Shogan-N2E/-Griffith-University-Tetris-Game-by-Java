@@ -20,6 +20,8 @@ public class ScoreManager {
 
     private static List<Score> highScores = new ArrayList<>();
 
+    private Runnable onScoresUpdated;
+
     public ScoreManager() {
         score = new int[PLAYER_COUNT];
         initialLevel = new int[PLAYER_COUNT];
@@ -106,18 +108,6 @@ public class ScoreManager {
         return new ArrayList<>(highScores);
     }
 
-    public void submitHighScore(int playerIndex, String playerName, String config) {
-        Score newScore = new Score(playerName, getScore(playerIndex), config);
-        highScores.add(newScore);
-
-        highScores.sort((a, b) -> Integer.compare(b.getScore(), a.getScore()));
-
-        if (highScores.size() > 10)
-            highScores = new ArrayList<>(highScores.subList(0, 10));
-
-        saveHighScores();
-    }
-
     public void clearHighScores() {
         highScores.clear();
         saveHighScores();
@@ -133,5 +123,26 @@ public class ScoreManager {
     private void saveHighScores() {
         // Placeholder for persistence
         System.out.println("High scores saved: " + highScores.size());
+    }
+
+    public void setOnScoresUpdated(Runnable listener) {
+        this.onScoresUpdated = listener;
+    }
+
+    public void submitHighScore(int playerIndex, String playerName, String config) {
+        Score newScore = new Score(playerName, getScore(playerIndex), config);
+        highScores.add(newScore);
+
+        highScores.sort((a, b) -> Integer.compare(b.getScore(), a.getScore()));
+        if (highScores.size() > 10) {
+            highScores = new ArrayList<>(highScores.subList(0, 10));
+        }
+
+        saveHighScores();
+
+        // Notify UI if hooked
+        if (onScoresUpdated != null) {
+            onScoresUpdated.run();
+        }
     }
 }

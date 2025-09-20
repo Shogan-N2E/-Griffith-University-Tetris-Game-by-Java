@@ -6,6 +6,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.*;
 import javafx.scene.control.ScrollPane;
+import javafx.application.Platform;
 import logic.Score;
 import logic.ScoreManager;
 import util.ScoreComparator;
@@ -21,7 +22,7 @@ public class HighScoreScreen extends ScreenBase {
     private List<Score> topScores;
 
     public HighScoreScreen(ScoreManager scoreManager, Runnable onBack) {
-        this.scoreManager = scoreManager; // use shared instance
+        this.scoreManager = scoreManager; // shared instance
 
         // Title
         Label title = new Label("High Scores");
@@ -48,24 +49,19 @@ public class HighScoreScreen extends ScreenBase {
 
         addHeaderRow();
 
-        // Load and show scores
-        loadScores();
-        refreshScores();
-
-        // Wrap GridPane in VBox to center horizontally
+        // Wrap GridPane in VBox for centering
         VBox tableWrapper = new VBox(scoresGrid);
-        tableWrapper.setAlignment(Pos.TOP_CENTER); // horizontal center
-        tableWrapper.setPadding(new Insets(0, 0, 0, 0));
+        tableWrapper.setAlignment(Pos.TOP_CENTER);
+        tableWrapper.setPadding(new Insets(0));
 
-        // Wrap VBox in vertical ScrollPane
         ScrollPane scrollPane = new ScrollPane(tableWrapper);
-        scrollPane.setFitToWidth(false); // important: don't stretch GridPane
+        scrollPane.setFitToWidth(false);
         scrollPane.setFitToHeight(true);
         scrollPane.setStyle("-fx-background: transparent; -fx-background-color: #dfeff5;");
-        scrollPane.setPrefHeight(500); // max height for scrolling
-        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER); // hide horizontal scrollbar
+        scrollPane.setPrefHeight(500);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
 
-        // Bottom bar with Back button and author label
+        // Bottom bar
         Button backBtn = new Button("Back");
         backBtn.getStyleClass().add("back-button");
         backBtn.setOnAction(e -> onBack.run());
@@ -81,7 +77,20 @@ public class HighScoreScreen extends ScreenBase {
         root = new VBox(15, titleBox, clearRow, scrollPane, bottomBar);
         root.setAlignment(Pos.TOP_CENTER);
         root.getStyleClass().add("root");
+
+        // --- Hook for auto-refresh ---
+        scoreManager.setOnScoresUpdated(() ->
+            Platform.runLater(() -> {
+                loadScores();
+                refreshScores();
+            })
+        );
+
+        // Initial load
+        loadScores();
+        refreshScores();
     }
+
 
     private void addHeaderRow() {
         // Create an HBox for headers, same spacing as row HBoxes
@@ -117,13 +126,13 @@ public class HighScoreScreen extends ScreenBase {
     }
 
 
-    private void loadScores() {
+    public void loadScores() {
         topScores = scoreManager.getHighScores();
         Collections.sort(topScores, new ScoreComparator());
         System.out.println("Loaded scores: " + topScores.size());
     }
 
-    private void refreshScores() {
+    public void refreshScores() {
         // Clear old rows except header
         scoresGrid.getChildren().removeIf(node ->
                 node instanceof HBox && !node.getStyleClass().contains("header-row")

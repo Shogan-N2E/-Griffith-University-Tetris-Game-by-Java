@@ -344,17 +344,5 @@ public class Game {
         stop();
         isGameOver = true;
         if (audio.isSoundOn()) audio.playGameOver();
-
-        int score = scoreManager.getScore(playerIndex);
-        if (score > 0 && scoreManager.isTopScore(playerIndex)) {
-            String configStr = COLS + "*" + ROWS + "(" + scoreManager.getCurrentLevel(playerIndex) + ") "
-                    + config.getPlayerOneType() + " Single";
-
-            ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
-            dialog.showAndWait();
-
-            // Submit the high score after showing the dialog
-            scoreManager.submitHighScore(playerIndex, config.getPlayerOneType(), configStr);
-        }
     }
 }
