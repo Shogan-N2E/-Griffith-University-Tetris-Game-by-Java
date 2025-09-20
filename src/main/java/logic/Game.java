@@ -414,7 +414,7 @@ public class Game {
         int score = scoreManager.getScore(playerIndex);
 
         if (score > 0 && scoreManager.isTopScore(playerIndex)) {
-            String configStr = COLS + "*" + ROWS + "(" + scoreManager.getCurrentLevel(playerIndex) + ") "
+            String configStr = COLS + "*" + ROWS + "(" + config.getInitialLevel() + ") "
                     + config.getPlayerOneType() + " Single";
             ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
             dialog.showAndWait();
