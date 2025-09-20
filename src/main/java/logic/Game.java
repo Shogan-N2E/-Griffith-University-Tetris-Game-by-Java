@@ -78,6 +78,11 @@ public class Game {
         scoreManager.setInitialLevel(0, config.getInitialLevel());
         resetBoard();
 
+        if (config.getPlayerOneType().equals("AI")) {
+            isAIEnabled = true;
+        } else {
+            isAIEnabled = false;
+        }
         // Initialize the first activePiece and nextPiece
         nextPiece = TetrominoFactory.createRandomTetromino();
         spawnPieceFromNext(); // sets activePiece and generates new nextPiece
@@ -155,6 +160,10 @@ public class Game {
         if (!canMove(pieceRow, pieceCol)) {
             handleGameOver(0);
         }
+        if (aiController != null) {
+            aiController.onNewPiece();
+        }
+
     }
 
     private void updateNextBlockPreview() {
@@ -272,6 +281,7 @@ public class Game {
     public void moveTetrominoDown() {
         if (activePiece == null || isPaused)
             return;
+        // AI lOGIC
         if (isAIEnabled) {
             aiController.makeMove();
         }
@@ -437,5 +447,26 @@ public class Game {
             // Submit the high score after showing the dialog
             scoreManager.submitHighScore(playerIndex, config.getPlayerOneType(), configStr);
         }
+    }
+
+    /* --- Game AI Logic */
+    public Tetromino getActivePiece() {
+        return activePiece;
+    }
+
+    public int getPieceCol() {
+        return pieceCol;
+    }
+
+    public int getPieceRow() {
+        return pieceRow;
+    }
+
+    public int[][] getBoard() {
+        return board;
+    }
+
+    public int getCOLS() {
+        return COLS;
     }
 }
