@@ -9,7 +9,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.application.Platform;
 import logic.Score;
 import logic.ScoreManager;
-import util.ScoreComparator;
 
 import java.util.Collections;
 import java.util.List;
@@ -80,10 +79,10 @@ public class HighScoreScreen extends ScreenBase {
 
         // --- Hook for auto-refresh ---
         scoreManager.setOnScoresUpdated(() ->
-            Platform.runLater(() -> {
-                loadScores();
-                refreshScores();
-            })
+                Platform.runLater(() -> {
+                    loadScores();
+                    refreshScores();
+                })
         );
 
         // Initial load
@@ -91,12 +90,10 @@ public class HighScoreScreen extends ScreenBase {
         refreshScores();
     }
 
-
     private void addHeaderRow() {
-        // Create an HBox for headers, same spacing as row HBoxes
         HBox headerRow = new HBox(10);
         headerRow.setAlignment(Pos.CENTER);
-        headerRow.getStyleClass().add("header-row"); // optional, for styling
+        headerRow.getStyleClass().add("header-row");
 
         Label rankHeader = new Label("#");
         rankHeader.setPrefWidth(100);
@@ -118,18 +115,13 @@ public class HighScoreScreen extends ScreenBase {
         configHeader.setAlignment(Pos.CENTER);
         configHeader.getStyleClass().add("header-label");
 
-        // Add labels to HBox
         headerRow.getChildren().addAll(rankHeader, nameHeader, scoreHeader, configHeader);
-
-        // Add HBox to GridPane spanning all columns
         scoresGrid.add(headerRow, 0, 0, 4, 1);
     }
 
-
     public void loadScores() {
         topScores = scoreManager.getHighScores();
-        Collections.sort(topScores, new ScoreComparator());
-        System.out.println("Loaded scores: " + topScores.size());
+        Collections.sort(topScores, (a, b) -> Integer.compare(b.getScore(), a.getScore()));
     }
 
     public void refreshScores() {
@@ -142,44 +134,39 @@ public class HighScoreScreen extends ScreenBase {
         for (int i = 0; i < 10; i++) {
             Score s = (i < topScores.size()) ? topScores.get(i) : null;
 
-            // Create row container for styling
             HBox row = new HBox(10);
             row.setAlignment(Pos.CENTER);
-            row.getStyleClass().add(i % 2 == 0 ? "row-blue" : "row-green"); // alternating colors
+            row.getStyleClass().add(i % 2 == 0 ? "row-blue" : "row-green");
 
             Label rank = new Label("(" + (i + 1) + ")");
             rank.setPrefWidth(100);
-            rank.getStyleClass().add("high-score-label");
             rank.setAlignment(Pos.CENTER);
+            rank.getStyleClass().add("high-score-label");
 
             Label name = new Label(s != null ? s.getName() : "---");
             name.setPrefWidth(200);
-            name.getStyleClass().add("high-score-label");
             name.setAlignment(Pos.CENTER);
+            name.getStyleClass().add("high-score-label");
 
-            Label scoreLabel = new Label(s != null && s.getScore() > 0 ? String.valueOf(s.getScore()) : "0");
+            Label scoreLabel = new Label(s != null ? String.valueOf(s.getScore()) : "0");
             scoreLabel.setPrefWidth(200);
-            scoreLabel.getStyleClass().add("high-score-label");
             scoreLabel.setAlignment(Pos.CENTER);
+            scoreLabel.getStyleClass().add("high-score-label");
 
-            Label config = new Label(s != null && s.getConfig() != null ? s.getConfig() : "---");
+            Label config = new Label(s != null && s.getConfig() != null ? s.getConfig().toString() : "---");
             config.setPrefWidth(300);
-            config.getStyleClass().add("high-score-label");
             config.setAlignment(Pos.CENTER);
+            config.getStyleClass().add("high-score-label");
 
-            // Add labels to row
             row.getChildren().addAll(rank, name, scoreLabel, config);
-
-            // Add row to the GridPane
-            scoresGrid.add(row, 0, i + 1, 4, 1); // span all 4 columns
+            scoresGrid.add(row, 0, i + 1, 4, 1);
         }
     }
 
-    /** Clear all high scores persistently */
     private void clearTopScores() {
-        scoreManager.clearHighScores(); // clears in memory and persists
-        loadScores();                   // reload empty list
-        refreshScores();                // refresh UI immediately
+        scoreManager.clearHighScores();
+        loadScores();
+        refreshScores();
     }
 
     @Override

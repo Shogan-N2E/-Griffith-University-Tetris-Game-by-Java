@@ -7,8 +7,9 @@ import javafx.beans.property.StringProperty;
 import javafx.geometry.Pos;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
-import logic.ScoreManager;
 import javafx.stage.Stage;
+import logic.ScoreManager;
+import logic.Score;
 
 /**
  * ScoreDisplay component for showing game statistics.
@@ -34,13 +35,13 @@ public class ScoreDisplay extends VBox {
     private final ScoreManager scoreManager;
     private final int playerIndex;
     private final Stage parentStage;
-    private final String gameConfig;
+    private final Score.ScoreConfig scoreConfig; // typed config
 
-    public ScoreDisplay(ScoreManager scoreManager, int playerIndex, Stage parentStage, String gameConfig) {
+    public ScoreDisplay(ScoreManager scoreManager, int playerIndex, Stage parentStage, Score.ScoreConfig scoreConfig) {
         this.scoreManager = scoreManager;
         this.playerIndex = playerIndex;
         this.parentStage = parentStage;
-        this.gameConfig = gameConfig;
+        this.scoreConfig = scoreConfig;
 
         initializeUI();
         bindPropertiesToUI();
@@ -93,7 +94,7 @@ public class ScoreDisplay extends VBox {
     public void updateFromScoreManager() {
         int currentScore = scoreManager.getScore(playerIndex);
         int totalLines = scoreManager.getTotalLinesCleared(playerIndex);
-        int currentLevel = initialLevel.get() + totalLines / 10; // level up every 10 lines
+        int currentLevel = scoreConfig.getInitLevel() + totalLines / 10; // level up every 10 lines
 
         score.set(currentScore);
         linesCleared.set(totalLines);
@@ -105,7 +106,7 @@ public class ScoreDisplay extends VBox {
      */
     public void checkAndShowHighScoreDialog() {
         if (scoreManager.isTopScore(playerIndex)) { // Changed from isHighScore to isTopScore
-            ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, gameConfig);
+            ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, scoreConfig);
             dialog.initOwner(parentStage);
             dialog.showAndWait();
         }
@@ -115,7 +116,7 @@ public class ScoreDisplay extends VBox {
     public void reset() {
         score.set(0);
         linesCleared.set(0);
-        level.set(initialLevel.get());
+        level.set(scoreConfig.getInitLevel());
     }
 
     // Property getters for external binding
