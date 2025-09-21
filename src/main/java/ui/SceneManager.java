@@ -1,6 +1,5 @@
 package ui;
 
-import input.InputHandler;
 import javafx.application.Platform;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
@@ -19,15 +18,8 @@ public class SceneManager {
 
     private static Stage primaryStage;
 
-    // Shared InputHandler instance
-    private static final InputHandler inputHandler = new InputHandler();
-
     // Shared ScoreManager instance for the whole app
     private static final ScoreManager scoreManager = new ScoreManager();
-
-    public static InputHandler getInputHandler() {
-        return inputHandler;
-    }
 
     private static final double DESIGN_WIDTH = 1024;
     private static final double DESIGN_HEIGHT = 900;
@@ -66,13 +58,9 @@ public class SceneManager {
         Scene scene = new Scene(start.getRoot());
         bindSceneToStage(scene, start.getRoot());
         applyStyles(scene);
-        addInputHandlers(scene);
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - Main Menu");
         fitStageToDesign(primaryStage);
-
-        inputHandler.setGame(null);
-        inputHandler.setGameActive(false);
     }
 
     public static void showPlayScreen() {
@@ -84,16 +72,27 @@ public class SceneManager {
         // Pass both GameBoard and GameConfig to Game constructor
         Game game = new Game(play, gameConfig);
 
-        inputHandler.setGame(game);
-        inputHandler.setGameActive(true);
+        // Link key controls
+        play.setGameWithControls(game);
 
         Scene scene = new Scene(play.getRoot());
         bindSceneToStage(scene, play.getRoot());
         applyStyles(scene);
-        addInputHandlers(scene);
+
+        // Scene-level key handling
+        scene.setOnKeyPressed(event -> {
+            System.out.println("Scene key pressed: " + event.getCode());
+            play.forwardKeyPress(event); // delegate to GameBoard
+        });
+
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - Play");
         fitStageToDesign(primaryStage);
+
+        // Ensure GameBoard can receive key input
+        Platform.runLater(() -> {
+            play.requestKeyFocus(); // forwards to layer.requestFocus()
+        });
 
         game.start();
     }
@@ -103,13 +102,9 @@ public class SceneManager {
         Scene scene = new Scene(config.getRoot());
         bindSceneToStage(scene, config.getRoot());
         applyStyles(scene);
-        addInputHandlers(scene);
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - Configuration");
         fitStageToDesign(primaryStage);
-
-        inputHandler.setGame(null);
-        inputHandler.setGameActive(false);
     }
 
     public static void showHighScoreScreen() {
@@ -117,18 +112,9 @@ public class SceneManager {
         Scene scene = new Scene(highScore.getRoot());
         bindSceneToStage(scene, highScore.getRoot());
         applyStyles(scene);
-        addInputHandlers(scene);
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - High Scores");
         fitStageToDesign(primaryStage);
-
-        inputHandler.setGame(null);
-        inputHandler.setGameActive(false);
-    }
-
-    private static void addInputHandlers(Scene scene) {
-        scene.setOnKeyPressed(inputHandler.getKeyPressedHandler());
-        scene.setOnKeyReleased(inputHandler.getKeyReleasedHandler());
     }
 
     private static void bindSceneToStage(Scene scene, Pane root) {
