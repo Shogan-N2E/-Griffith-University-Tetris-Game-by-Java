@@ -15,7 +15,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
-import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.KeyEvent;
+import javafx.application.Platform;
 import logic.Game;
 import logic.Tetromino;
 import audio.AudioManager;
@@ -46,6 +48,10 @@ public class GameBoard {
     private boolean pausedByBack = false;
 
     private Label audioStatus;
+
+    public void requestKeyFocus() {
+        this.layer.requestFocus(); // or whichever Pane you attach the InputHandler to
+    }
 
     public GameBoard() {
         GameConfig config = GameConfig.getInstance();
@@ -155,37 +161,43 @@ public class GameBoard {
         layer.widthProperty().addListener((obs, oldW, newW) -> resizeCanvas(layer));
         layer.heightProperty().addListener((obs, oldH, newH) -> resizeCanvas(layer));
 
-        // Key events for pause and audio toggles
-        layer.setOnKeyPressed(event -> {
-            if (game == null) return;
-
-            if (event.isConsumed()) return; // prevent duplicate
-
-            switch (event.getCode()) {
-                case P -> {
-                    game.togglePause();
-                    if (game.isPaused()) {
-                        pauseOverlay.setVisible(true);
-                    } else {
-                        pauseOverlay.setVisible(false);
-                    }
-                    event.consume(); // mark handled
-                }
-                case M -> {
-                    game.toggleMusic();
-                    updateAudioStatusLabel();
-                }
-                case S -> {
-                    game.toggleSound();
-                    updateAudioStatusLabel();
-                }
-                default -> {
-                }
-            }
-        });
-
         layer.setFocusTraversable(true);
+        layer.requestFocus();
+
         root = new VBox(layer);
+    }
+
+    public void setGameWithControls(Game game) {
+        setGame(game); // existing binding stuff
+
+        // Make sure the layer can receive focus and immediately request it
+        layer.setFocusTraversable(true);
+        Platform.runLater(layer::requestFocus);
+    }
+
+    public void forwardKeyPress(KeyEvent event) {
+        if (game == null || event.isConsumed()) return;
+
+        switch (event.getCode()) {
+            case A, LEFT -> game.moveTetrominoLeft();
+            case D, RIGHT -> game.moveTetrominoRight();
+            case SPACE, DOWN -> game.moveTetrominoDown();
+            case W, UP -> game.rotateTetromino();
+            case P -> {
+                game.togglePause();
+                pauseOverlay.setVisible(game.isPaused());
+            }
+            case M -> {
+                game.toggleMusic();
+                updateAudioStatusLabel();
+            }
+            case S -> {
+                game.toggleSound();
+                updateAudioStatusLabel();
+            }
+        }
+
+        event.consume();
     }
 
     public void setGame(Game game) {
@@ -371,7 +383,7 @@ public class GameBoard {
     }
 
     /** Update audioStatus label text */
-    private void updateAudioStatusLabel() {
+    public void updateAudioStatusLabel() {
         AudioManager audio = AudioManager.getInstance();
         audioStatus.setText("Music: " + (audio.isMusicOn() ? "On" : "Off")
                 + "  Sound: " + (audio.isSoundOn() ? "On" : "Off"));

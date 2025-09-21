@@ -33,6 +33,10 @@ public class AudioManager {
 
         // Load background music
         backgroundMusic = loadClip("/assets/sound/background.wav");
+        if (backgroundMusic != null) {
+            backgroundMusic.setCycleCount(AudioClip.INDEFINITE);
+            if (musicOn) backgroundMusic.play();
+        }
     }
 
     public static AudioManager getInstance() {
