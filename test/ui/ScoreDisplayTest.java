@@ -43,7 +43,7 @@ class ScoreDisplayTest {
         // Create Stage and ScoreDisplay on JavaFX thread
         Platform.runLater(() -> {
             stage = new Stage();
-            scoreDisplay = new ScoreDisplay(scoreManager, 0, stage, "TestConfig");
+            scoreDisplay = new ScoreDisplay(scoreManager, 0, stage, "configObj");
 
             Scene scene = new Scene(scoreDisplay);
             stage.setScene(scene);

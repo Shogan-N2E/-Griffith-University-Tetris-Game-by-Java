@@ -6,6 +6,12 @@ import javafx.scene.Scene;
 import javafx.scene.layout.Pane;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+
+import javafx.fxml.FXMLLoader;
+import javafx.scene.layout.VBox;
+import javafx.scene.layout.Region;
+import java.io.IOException;
+
 import logic.Game;
 import logic.ScoreManager;
 
@@ -108,25 +114,27 @@ public class SceneManager {
     }
 
     public static void showHighScoreScreen() {
-        HighScoreScreen highScore = new HighScoreScreen(scoreManager, SceneManager::showMainScreen);
-        Scene scene = new Scene(highScore.getRoot());
-        bindSceneToStage(scene, highScore.getRoot());
+        HighScoreScreen highScoreScreen = new HighScoreScreen(scoreManager, SceneManager::showMainScreen);
+        Scene scene = new Scene(highScoreScreen.getRoot());
         applyStyles(scene);
+        bindSceneToStage(scene, highScoreScreen.getRoot());
+
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - High Scores");
         fitStageToDesign(primaryStage);
     }
 
-    private static void bindSceneToStage(Scene scene, Pane root) {
-        root.prefWidthProperty().bind(primaryStage.widthProperty());
-        root.prefHeightProperty().bind(primaryStage.heightProperty());
-    }
 
     private static void applyStyles(Scene scene) {
         var cssUrl = SceneManager.class.getResource("/assets/css/style.css");
         if (cssUrl != null) {
             scene.getStylesheets().add(cssUrl.toExternalForm());
         }
+    }
+
+    private static void bindSceneToStage(Scene scene, Region root) {
+        root.prefWidthProperty().bind(primaryStage.widthProperty());
+        root.prefHeightProperty().bind(primaryStage.heightProperty());
     }
 
     private static void fitStageToDesign(Stage stage) {

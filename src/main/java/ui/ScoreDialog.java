@@ -9,14 +9,16 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import logic.Score;
 import logic.ScoreManager;
 
 public class ScoreDialog extends Stage {
     private final ScoreManager scoreManager;
     private final int playerIndex;
-    private final String config;
+    private final Score.ScoreConfig config;
+    private String playerName;
 
-    public ScoreDialog(ScoreManager scoreManager, int playerIndex, String config) {
+    public ScoreDialog(ScoreManager scoreManager, int playerIndex, Score.ScoreConfig config) {
         this.scoreManager = scoreManager;
         this.playerIndex = playerIndex;
         this.config = config;
@@ -49,5 +51,10 @@ public class ScoreDialog extends Stage {
 
         Scene scene = new Scene(root);
         setScene(scene);
+    }
+
+    // New getter to retrieve the entered player name
+    public String getPlayerName() {
+        return playerName;
     }
 }
