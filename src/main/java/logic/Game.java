@@ -3,9 +3,9 @@ package logic;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.util.Duration;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Rectangle;
+import javafx.application.Platform;
 
+import ui.ControlPanel;
 import ui.GameBoard;
 import ui.ScoreDialog;
 import audio.AudioManager;
@@ -53,9 +53,8 @@ public class Game {
         board = new int[ROWS][COLS];
         resetBoard();
 
-        // AI FUNCTIONALITY
+        // AI controller
         this.aiController = new AIController(this);
-
     }
 
     public void setAIEnabled(boolean enabled) {
@@ -74,73 +73,86 @@ public class Game {
     /** --- Start game --- */
     public void start() {
         isGameOver = false;
+        isPaused = false;
+
+        // reset internal score manager state
         scoreManager.reset(0);
         scoreManager.setInitialLevel(0, config.getInitialLevel());
         resetBoard();
 
-        if (config.getPlayerOneType().equals("AI")) {
-            isAIEnabled = true;
-        } else {
-            isAIEnabled = false;
+        // Determine if AI is enabled
+        isAIEnabled = "AI".equals(config.getPlayerOneType());
+        if (isAIEnabled && aiController == null) {
+            aiController = new AIController(this);
         }
-        // Initialize the first activePiece and nextPiece
+
+        // Set up first pieces
         nextPiece = TetrominoFactory.createRandomTetromino();
-        spawnPieceFromNext(); // sets activePiece and generates new nextPiece
+        spawnPieceFromNext(); // sets activePiece and creates the nextPiece
 
-        // Update ControlPanel from GameConfig
-        if (gameBoard != null && gameBoard.getControlPanel() != null) {
-            gameBoard.getControlPanel().setPlayerType(config.getPlayerOneType());
-            gameBoard.getControlPanel().setInitialLevel(config.getInitialLevel());
-            gameBoard.getControlPanel().setLevel(scoreManager.getCurrentLevel(0));
-            gameBoard.getControlPanel().setLineCleared(scoreManager.getTotalLinesCleared(0));
+        // Ensure speed and timeline are initialized (updateSpeed creates the Timeline)
+        updateSpeed(scoreManager.getCurrentLevel(0));
 
-            // Show first nextPiece using real blocks
-            if (nextPiece != null && gameBoard != null && gameBoard.getControlPanel() != null) {
-                // Convert Tetromino blocks to Rectangle array with fill color
-                Rectangle[] previewBlocks = new Rectangle[nextPiece.getBlocks().length];
-                Color color = nextPiece.getColor(); // get tetromino color
-                for (int i = 0; i < nextPiece.getBlocks().length; i++) {
-                    Rectangle r = new Rectangle(nextPiece.getBlocks()[i][0], nextPiece.getBlocks()[i][1]);
-                    r.setFill(color);
-                    previewBlocks[i] = r;
-                }
-                gameBoard.getControlPanel().setNextBlock(
-                        nextPiece.getPreviewRectangles(),
-                        nextPiece.getBlocks());
-            }
+        // Draw the first piece immediately
+        if (activePiece != null) {
+            gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
         }
 
-        updateSpeed(scoreManager.getCurrentLevel(0)); // start at correct speed
+        // Update control panel static/display-only items (player type, initial level, next preview, speed)
         if (gameBoard != null && gameBoard.getControlPanel() != null) {
-            gameBoard.getControlPanel().setSpeed(getCurrentDropSpeed()); // display correct speed
+            ControlPanel cp = gameBoard.getControlPanel();
+            cp.setPlayerType(config.getPlayerOneType());
+            cp.setInitialLevel(config.getInitialLevel());
+            // Don't call cp.setLevel/setScore/setLineCleared here — those are bound to ScoreManager
+            // Show next block preview (keeps previous behavior)
+            updateNextBlockPreview();
+            cp.setSpeed(getCurrentDropSpeed());
         }
 
-        // Play background music if enabled
-        audio.setMusic(config.isMusicOn());
+        // Audio initialization and UI update
         audio.setSound(config.isSoundOn());
+        audio.setMusic(config.isMusicOn());
+        gameBoard.updateAudioStatusLabel();
+
+        // Ensure only single timeline is running (updateSpeed already created it)
+        // Force focus to the gameboard so key events are received (do this after scene is shown)
+        Platform.runLater(() -> {
+            try {
+                gameBoard.getRoot().requestFocus();
+            } catch (Exception ignored) {}
+        });
     }
 
+    /** --- Update falling speed --- */
     private void updateSpeed(int level) {
         currentSpeed = calculateSpeedForLevel(level);
-        if (currentSpeed < MIN_SPEED) {
-            currentSpeed = MIN_SPEED;
-        }
+        if (currentSpeed < MIN_SPEED) currentSpeed = MIN_SPEED;
 
+        // Stop previous timeline if exists
         if (timeline != null) {
             timeline.stop();
         }
 
+        // Create new timeline: single responsibility -> call moveTetrominoDown() every tick
         timeline = new Timeline(new KeyFrame(Duration.millis(currentSpeed), e -> {
-            if (!isPaused)
+            if (!isPaused && !isGameOver) {
                 moveTetrominoDown();
+            }
         }));
         timeline.setCycleCount(Timeline.INDEFINITE);
         timeline.play();
 
-        // Update speed display immediately
+        // Update speed display in the control panel
         if (gameBoard != null && gameBoard.getControlPanel() != null) {
             gameBoard.getControlPanel().setSpeed(currentSpeed);
         }
+
+        // Try to keep focus on the board for key input
+        Platform.runLater(() -> {
+            try {
+                gameBoard.getRoot().requestFocus();
+            } catch (Exception ignored) {}
+        });
     }
 
     public double getCurrentDropSpeed() {
@@ -149,36 +161,40 @@ public class Game {
 
     /** --- Spawn a new piece from nextPiece --- */
     private void spawnPieceFromNext() {
-        activePiece = nextPiece; // current active piece
+        activePiece = nextPiece;
         pieceRow = 0;
         pieceCol = COLS / 2 - 1;
 
-        // generate new nextPiece
+        // draw immediately
+        if (activePiece != null) {
+            gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
+        }
+
+        // produce a new next piece and update preview
         nextPiece = TetrominoFactory.createRandomTetromino();
         updateNextBlockPreview();
 
         if (!canMove(pieceRow, pieceCol)) {
             handleGameOver(0);
         }
+
         if (aiController != null) {
             aiController.onNewPiece();
         }
-
     }
 
     private void updateNextBlockPreview() {
         if (gameBoard != null && gameBoard.getControlPanel() != null && nextPiece != null) {
             gameBoard.getControlPanel().setNextBlock(
-                    nextPiece.getPreviewRectangles(), // Rectangle[] for preview
-                    nextPiece.getBlocks() // int[][] positions of blocks
+                    nextPiece.getPreviewRectangles(),
+                    nextPiece.getBlocks()
             );
         }
     }
 
     /** --- Lock piece into the board --- */
     private void lockPiece() {
-        if (activePiece == null)
-            return;
+        if (activePiece == null) return;
 
         for (int[] block : activePiece.getBlocks()) {
             int r = pieceRow + block[1];
@@ -224,7 +240,7 @@ public class Game {
                     System.arraycopy(board[row - 1], 0, board[row], 0, COLS);
                 for (int c = 0; c < COLS; c++)
                     board[0][c] = 0;
-                r++;
+                r++; // re-check this row index after shifting
             }
         }
 
@@ -239,16 +255,18 @@ public class Game {
             final int finalClearedCount = clearedCount;
 
             gameBoard.flashClearedLines(clearedRows, clearedCount, () -> {
+                // Update ScoreManager (it will update the ControlPanel if bound)
                 scoreManager.addClearedLines(0, finalClearedCount);
+
+                // Commit board
                 gameBoard.setBoard(boardCopy);
 
-                // Update ControlPanel
-                gameBoard.getControlPanel().setScore(scoreManager.getScore(0));
-                gameBoard.getControlPanel().setLineCleared(scoreManager.getTotalLinesCleared(0));
-                gameBoard.getControlPanel().setLevel(scoreManager.getCurrentLevel(0));
+                // Adjust speed according to the new level in ScoreManager
+                updateSpeed(scoreManager.getCurrentLevel(0));
 
-                updateSpeed(scoreManager.getCurrentLevel(0)); // adjust falling speed
-                gameBoard.getControlPanel().setSpeed(getCurrentDropSpeed());
+                // Update speed shown in ControlPanel
+                if (gameBoard.getControlPanel() != null)
+                    gameBoard.getControlPanel().setSpeed(getCurrentDropSpeed());
             });
         } else {
             gameBoard.setBoard(boardCopy);
@@ -257,39 +275,34 @@ public class Game {
 
     /** --- Movement --- */
     public void moveTetrominoLeft() {
-        if (activePiece == null || isPaused)
-            return;
+        if (activePiece == null || isPaused) return;
         if (canMove(pieceRow, pieceCol - 1)) {
             pieceCol--;
-            if (audio.isSoundOn())
-                audio.playMove();
+            if (audio.isSoundOn()) audio.playMove();
         }
         gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
     }
 
     public void moveTetrominoRight() {
-        if (activePiece == null || isPaused)
-            return;
+        if (activePiece == null || isPaused) return;
         if (canMove(pieceRow, pieceCol + 1)) {
             pieceCol++;
-            if (audio.isSoundOn())
-                audio.playMove();
+            if (audio.isSoundOn()) audio.playMove();
         }
         gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
     }
 
     public void moveTetrominoDown() {
-        if (activePiece == null || isPaused)
-            return;
-        // AI lOGIC
-        if (isAIEnabled) {
+        if (activePiece == null || isPaused) return;
+
+        // AI logic (run once per tick while dropping)
+        if (isAIEnabled && aiController != null) {
             aiController.makeMove();
         }
 
         if (canMove(pieceRow + 1, pieceCol)) {
             pieceRow++;
-            if (audio.isSoundOn())
-                audio.playMove();
+            if (audio.isSoundOn()) audio.playMove();
         } else {
             lockPiece();
         }
@@ -297,8 +310,7 @@ public class Game {
     }
 
     public void rotateTetromino() {
-        if (activePiece == null || isPaused)
-            return;
+        if (activePiece == null || isPaused) return;
         int[][] rotated = activePiece.getRotatedBlocks();
         boolean canRotate = true;
         for (int[] block : rotated) {
@@ -311,14 +323,14 @@ public class Game {
         }
         if (canRotate) {
             activePiece.rotate();
-            if (audio.isSoundOn())
-                audio.playMove();
+            if (audio.isSoundOn()) audio.playMove();
         }
         gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
     }
 
     /** --- Check movement --- */
     private boolean canMove(int targetRow, int targetCol) {
+        if (activePiece == null) return false;
         for (int[] block : activePiece.getBlocks()) {
             int r = targetRow + block[1];
             int c = targetCol + block[0];
@@ -334,36 +346,26 @@ public class Game {
 
     /** --- Pause/Resume --- */
     public void pauseGame(boolean byBack) {
-        if (isGameOver || isPaused)
-            return;
+        if (isGameOver || isPaused) return;
         isPaused = true;
-
-        if (timeline != null)
-            timeline.pause();
+        if (timeline != null) timeline.pause();
     }
 
     public void resumeGame() {
-        if (isGameOver || !isPaused)
-            return;
+        if (isGameOver || !isPaused) return;
         isPaused = false;
-        gameBoard.getControlPanel().clearMessage();
-        if (timeline != null)
-            timeline.play();
+        if (gameBoard.getControlPanel() != null) gameBoard.getControlPanel().clearMessage();
+        if (timeline != null) timeline.play();
     }
 
     public void togglePause() {
-        if (isGameOver)
-            return;
-        if (isPaused)
-            resumeGame();
-        else
-            pauseGame(false);
+        if (isGameOver) return;
+        if (isPaused) resumeGame(); else pauseGame(false);
     }
 
     /** --- Stop game --- */
     public void stop() {
-        if (timeline != null)
-            timeline.stop();
+        if (timeline != null) timeline.stop();
     }
 
     /** --- Reset board --- */
@@ -411,9 +413,9 @@ public class Game {
     /** --- Show ScoreDialog if current score is in top 10 --- */
     public void showScoreIfTopTen() {
         int playerIndex = 0; // single-player mode
-        int score = scoreManager.getScore(playerIndex);
+        int sc = scoreManager.getScore(playerIndex);
 
-        if (score > 0 && scoreManager.isTopScore(playerIndex)) {
+        if (sc > 0 && scoreManager.isTopScore(playerIndex)) {
             String configStr = COLS + "*" + ROWS + "(" + config.getInitialLevel() + ") "
                     + config.getPlayerOneType() + " Single";
             ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
@@ -433,11 +435,10 @@ public class Game {
     private void handleGameOver(int playerIndex) {
         stop();
         isGameOver = true;
-        if (audio.isSoundOn())
-            audio.playGameOver();
+        if (audio.isSoundOn()) audio.playGameOver();
 
-        int score = scoreManager.getScore(playerIndex);
-        if (score > 0 && scoreManager.isTopScore(playerIndex)) {
+        int sc = scoreManager.getScore(playerIndex);
+        if (sc > 0 && scoreManager.isTopScore(playerIndex)) {
             String configStr = COLS + "*" + ROWS + "(" + scoreManager.getCurrentLevel(playerIndex) + ") "
                     + config.getPlayerOneType() + " Single";
 
