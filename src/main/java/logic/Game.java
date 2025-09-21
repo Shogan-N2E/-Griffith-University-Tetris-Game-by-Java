@@ -39,6 +39,15 @@ public class Game {
     private AIController aiController;
     private boolean isAIEnabled = false;
 
+    private static int playerTypeStringToInt(String type) {
+        return switch (type) {
+            case "Human" -> 0;
+            case "AI" -> 1;
+            case "External" -> 2;
+            default -> 0; // fallback
+        };
+    }
+
     public Game(GameBoard gameBoard, GameConfig config) {
         this.gameBoard = gameBoard;
         this.gameBoard.setGame(this); // link back
@@ -416,9 +425,20 @@ public class Game {
         int sc = scoreManager.getScore(playerIndex);
 
         if (sc > 0 && scoreManager.isTopScore(playerIndex)) {
-            String configStr = COLS + "*" + ROWS + "(" + config.getInitialLevel() + ") "
-                    + config.getPlayerOneType() + " Single";
-            ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
+            // Convert GameConfig to Score.ScoreConfig
+            Score.ScoreConfig configObj = new Score.ScoreConfig(
+                    config.getFieldWidth(),
+                    config.getFieldHeight(),
+                    config.getInitialLevel(),
+                    switch (config.getPlayerOneType()) {
+                        case "AI" -> 1;
+                        case "External" -> 2;
+                        default -> 0; // Human
+                    },
+                    0 // Single-player
+            );
+
+            ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configObj);
             dialog.showAndWait();
         }
     }
@@ -439,14 +459,27 @@ public class Game {
 
         int sc = scoreManager.getScore(playerIndex);
         if (sc > 0 && scoreManager.isTopScore(playerIndex)) {
-            String configStr = COLS + "*" + ROWS + "(" + scoreManager.getCurrentLevel(playerIndex) + ") "
-                    + config.getPlayerOneType() + " Single";
 
-            ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configStr);
+            // Construct ScoreConfig from current game settings
+            Score.ScoreConfig configObj = new Score.ScoreConfig(
+                    config.getFieldWidth(),
+                    config.getFieldHeight(),
+                    config.getInitialLevel(),
+                    switch (config.getPlayerOneType()) {
+                        case "AI" -> 1;
+                        case "External" -> 2;
+                        default -> 0; // Human
+                    },
+                    0 // Single-player
+            );
+
+            // Show dialog
+            ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, configObj);
             dialog.showAndWait();
 
-            // Submit the high score after showing the dialog
-            scoreManager.submitHighScore(playerIndex, config.getPlayerOneType(), configStr);
+            // Submit high score with typed config
+            String playerName = dialog.getPlayerName(); // or get from dialog input
+            scoreManager.submitHighScore(playerIndex, playerName, configObj);
         }
     }
 
