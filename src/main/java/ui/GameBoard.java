@@ -16,6 +16,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
+import javafx.stage.Screen;
 import javafx.util.Duration;
 import logic.Game;
 import logic.ScoreManager;
@@ -24,7 +25,7 @@ import audio.AudioManager;
 
 public class GameBoard {
 
-    private static final double CELL_SIZE = 22; // fixed size
+    private double cellSize = 22; // default cell size
     private final int COLS;
     private final int ROWS;
 
@@ -45,13 +46,16 @@ public class GameBoard {
     private boolean pausedByBack = false;
 
     private Label audioStatus;
-
     private StackPane controlPanelWrapper;
 
     public GameBoard() {
         GameConfig config = GameConfig.getInstance();
-        COLS = config.getFieldWidth();
-        ROWS = config.getFieldHeight();
+
+        // Enforce board size limits
+        int cfgCols = config.getFieldWidth();
+        int cfgRows = config.getFieldHeight();
+        COLS = Math.max(5, Math.min(15, cfgCols));
+        ROWS = Math.max(15, Math.min(30, cfgRows));
 
         board = new boolean[ROWS][COLS];
         tempBoard = new boolean[ROWS][COLS];
@@ -83,12 +87,10 @@ public class GameBoard {
         authorLabel.getStyleClass().add("author-label");
 
         // Canvas
-        gameCanvas = new Canvas(COLS * CELL_SIZE, ROWS * CELL_SIZE);
+        gameCanvas = new Canvas(COLS * cellSize, ROWS * cellSize);
         StackPane canvasWrapper = new StackPane(gameCanvas);
         canvasWrapper.getStyleClass().add("game-canvas-wrapper");
         gameCanvas.getStyleClass().add("game-canvas");
-
-        // Draw initial grid and board
         redraw();
 
         // Pause overlay
@@ -138,13 +140,42 @@ public class GameBoard {
         gameContent.setAlignment(Pos.CENTER);
         VBox content = new VBox(10, playText, audioStatus, gameContent, backBtn, authorLabel);
         content.getStyleClass().add("gameboard-root");
-
         layer.getChildren().addAll(content, exitOverlay);
 
         layer.setFocusTraversable(true);
         layer.requestFocus();
 
         root = new VBox(layer);
+
+        // Resize window to fit board
+        Platform.runLater(this::adjustWindowSize);
+    }
+
+    /** Adjusts window to fit the board while keeping cell size */
+    private void adjustWindowSize() {
+        double screenWidth = Screen.getPrimary().getVisualBounds().getWidth();
+        double screenHeight = Screen.getPrimary().getVisualBounds().getHeight();
+
+        double controlWidth = 220; // estimated control panel width
+        double otherHeight = 160;  // estimated labels/buttons height
+
+        double desiredWidth = COLS * cellSize + controlWidth + 40; // padding
+        double desiredHeight = ROWS * cellSize + otherHeight;
+
+        // Shrink cell size if necessary to fit screen
+        double maxWidth = screenWidth - 50;
+        double maxHeight = screenHeight - 50;
+        double widthRatio = maxWidth / desiredWidth;
+        double heightRatio = maxHeight / desiredHeight;
+        double scale = Math.min(widthRatio, heightRatio);
+
+        if (scale < 1) {
+            cellSize = Math.max(16, Math.floor(cellSize * scale));
+        }
+
+        gameCanvas.setWidth(COLS * cellSize);
+        gameCanvas.setHeight(ROWS * cellSize);
+        redraw();
     }
 
     public void setGameWithControls(Game game) {
@@ -155,7 +186,6 @@ public class GameBoard {
 
     public void forwardKeyPress(KeyEvent event) {
         if (game == null || event.isConsumed()) return;
-
         switch (event.getCode()) {
             case A, LEFT -> game.moveTetrominoLeft();
             case D, RIGHT -> game.moveTetrominoRight();
@@ -165,14 +195,8 @@ public class GameBoard {
                 game.togglePause();
                 pauseOverlay.setVisible(game.isPaused());
             }
-            case M -> {
-                game.toggleMusic();
-                updateAudioStatusLabel();
-            }
-            case S -> {
-                game.toggleSound();
-                updateAudioStatusLabel();
-            }
+            case M -> { game.toggleMusic(); updateAudioStatusLabel(); }
+            case S -> { game.toggleSound(); updateAudioStatusLabel(); }
         }
         event.consume();
     }
@@ -184,10 +208,8 @@ public class GameBoard {
             controlPanel.bindScore(sm.scoreProperty(0));
             controlPanel.bindLevel(sm.levelProperty(0));
             controlPanel.bindLinesCleared(sm.linesClearedProperty(0));
-            sm.levelProperty(0).addListener((obs, oldLevel, newLevel) -> {
-                double speed = game.calculateSpeedForLevel(newLevel.intValue());
-                controlPanel.setSpeed(speed);
-            });
+            sm.levelProperty(0).addListener((obs, oldLevel, newLevel) ->
+                    controlPanel.setSpeed(game.calculateSpeedForLevel(newLevel.intValue())));
             controlPanel.setSpeed(game.calculateSpeedForLevel(sm.getCurrentLevel(0)));
         }
         updateAudioStatusLabel();
@@ -199,9 +221,7 @@ public class GameBoard {
             if (!game.isPaused()) {
                 game.pauseGame(true);
                 pausedByBack = true;
-            } else {
-                pausedByBack = false;
-            }
+            } else pausedByBack = false;
             exitOverlay.setVisible(true);
             exitOverlay.toFront();
         } else {
@@ -239,11 +259,8 @@ public class GameBoard {
         GraphicsContext gc = gameCanvas.getGraphicsContext2D();
         gc.setStroke(Color.DARKGRAY);
         gc.setLineWidth(1);
-
-        for (int r = 0; r <= ROWS; r++)
-            gc.strokeLine(0, r * CELL_SIZE, COLS * CELL_SIZE, r * CELL_SIZE);
-        for (int c = 0; c <= COLS; c++)
-            gc.strokeLine(c * CELL_SIZE, 0, c * CELL_SIZE, ROWS * CELL_SIZE);
+        for (int r = 0; r <= ROWS; r++) gc.strokeLine(0, r * cellSize, COLS * cellSize, r * cellSize);
+        for (int c = 0; c <= COLS; c++) gc.strokeLine(c * cellSize, 0, c * cellSize, ROWS * cellSize);
     }
 
     private void drawBoard() {
@@ -251,8 +268,7 @@ public class GameBoard {
         gc.setFill(Color.BLUE);
         for (int r = 0; r < ROWS; r++)
             for (int c = 0; c < COLS; c++)
-                if (board[r][c])
-                    gc.fillRect(c * CELL_SIZE + 1, r * CELL_SIZE + 1, CELL_SIZE - 2, CELL_SIZE - 2);
+                if (board[r][c]) gc.fillRect(c * cellSize + 1, r * cellSize + 1, cellSize - 2, cellSize - 2);
     }
 
     private void drawTempBoard() {
@@ -260,21 +276,12 @@ public class GameBoard {
         gc.setFill(Color.RED);
         for (int r = 0; r < ROWS; r++)
             for (int c = 0; c < COLS; c++)
-                if (tempBoard[r][c])
-                    gc.fillRect(c * CELL_SIZE + 1, r * CELL_SIZE + 1, CELL_SIZE - 2, CELL_SIZE - 2);
-    }
-
-    /** Resize canvas to board size without scaling cells */
-    private void resizeCanvas(Pane parent) {
-        gameCanvas.setWidth(COLS * CELL_SIZE);
-        gameCanvas.setHeight(ROWS * CELL_SIZE);
-        redraw();
+                if (tempBoard[r][c]) gc.fillRect(c * cellSize + 1, r * cellSize + 1, cellSize - 2, cellSize - 2);
     }
 
     public void setBoard(boolean[][] newBoard) {
         for (int r = 0; r < ROWS; r++)
-            for (int c = 0; c < COLS; c++)
-                board[r][c] = newBoard[r][c];
+            for (int c = 0; c < COLS; c++) board[r][c] = newBoard[r][c];
         redraw();
     }
 
@@ -282,9 +289,7 @@ public class GameBoard {
         if (r >= 0 && r < ROWS && c >= 0 && c < COLS) board[r][c] = value;
     }
 
-    public void clearTempBoard() {
-        tempBoard = new boolean[ROWS][COLS];
-    }
+    public void clearTempBoard() { tempBoard = new boolean[ROWS][COLS]; }
 
     public void drawTetromino(Tetromino piece, int row, int col) {
         clearTempBoard();
@@ -318,7 +323,7 @@ public class GameBoard {
                 for (int j = 0; j < count; j++) {
                     int r = rows[j];
                     for (int c = 0; c < COLS; c++)
-                        gc.fillRect(c * CELL_SIZE + 1, r * CELL_SIZE + 1, CELL_SIZE - 2, CELL_SIZE - 2);
+                        gc.fillRect(c * cellSize + 1, r * cellSize + 1, cellSize - 2, cellSize - 2);
                 }
             }));
         }
@@ -332,19 +337,8 @@ public class GameBoard {
                 + "  Sound: " + (audio.isSoundOn() ? "On" : "Off"));
     }
 
-    public void requestKeyFocus() {
-        this.layer.requestFocus();
-    }
+    public void requestKeyFocus() { this.layer.requestFocus(); }
 
-    public double getCanvasWidth() {
-        return COLS * CELL_SIZE;
-    }
-
-    public double getCanvasHeight() {
-        return ROWS * CELL_SIZE;
-    }
-
-    public double getControlPanelWidth() {
-        return controlPanel.getWidth() >0 ? controlPanel.getWidth():200;
-    }
+    public double getCanvasWidth() { return COLS * cellSize; }
+    public double getCanvasHeight() { return ROWS * cellSize; }
 }
