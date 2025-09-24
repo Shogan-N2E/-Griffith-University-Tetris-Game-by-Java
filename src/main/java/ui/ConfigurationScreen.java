@@ -117,6 +117,13 @@ public class ConfigurationScreen {
             if (extendMode) {
                 cfg.setPlayerTwoType(playerTwoType);
             }
+
+            // --- Update ControlPanel fields immediately ---
+            ControlPanel controlPanel = SceneManager.getControlPanel();
+            if (controlPanel != null) {
+                controlPanel.setInitialLevel(cfg.getInitialLevel());
+                controlPanel.setPlayerType(cfg.getPlayerOneType());
+            }
             SceneManager.showMainScreen();
         });
 

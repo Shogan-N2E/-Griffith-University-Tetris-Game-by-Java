@@ -4,16 +4,17 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.property.IntegerProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
-
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
+import config.GameConfig;
+import logic.ScoreManager;
 
 /**
  * ControlPanel displays game information on the right side of the game board.
- * Shows the next tetromino preview (placeholder), current score, and current level.
+ * Shows the next tetromino preview, current score, and current level.
  */
 public class ControlPanel extends VBox {
 
@@ -24,14 +25,16 @@ public class ControlPanel extends VBox {
     private Text scoreText;
     private Text speedText;
     private Text nextBlockText;
-    private Group nextBlockGroup; // replaces nextBlockPlaceholder
+    private Group nextBlockGroup;
 
-    // New for pause message
+    // Pause message overlay
     private StackPane messageOverlay;
     private Text messageText;
 
+    private int playerIndex = 0; // currently only 1-player supported
+
     public ControlPanel() {
-        this("Player1"); // Default to Player1
+        this("Player1");
     }
 
     public ControlPanel(String playerName) {
@@ -39,15 +42,18 @@ public class ControlPanel extends VBox {
         setAlignment(Pos.TOP_CENTER);
         setSpacing(15);
 
+        // --- Read initial values from GameConfig ---
+        GameConfig config = GameConfig.getInstance();
+        int initialLevelValue = config.getInitialLevel();
+        String playerOneType = config.getPlayerOneType();
+
         // Player info section
         Text playerInfoTitle = createStyledText("Game Info: (" + playerName + ")", "player-info-title");
-
-        playerTypeText = createStyledText("Player Type: Human", "player-info-text");
-        initialLevelText = createStyledText("Initial Level: 1", "player-info-text");
-        currentLevelText = createStyledText("Current Level: 1", "player-info-text");
+        playerTypeText = createStyledText("Player Type: " + playerOneType, "player-info-text");
+        initialLevelText = createStyledText("Initial Level: " + initialLevelValue, "player-info-text");
+        currentLevelText = createStyledText("Current Level: " + initialLevelValue, "player-info-text");
         lineClearedText = createStyledText("Line Cleared: 0", "player-info-text");
 
-        // --- put player info directly on controlPanel to avoid resizing issue ---
         getChildren().addAll(playerInfoTitle, playerTypeText, initialLevelText, currentLevelText, lineClearedText);
 
         // Score section
@@ -58,25 +64,21 @@ public class ControlPanel extends VBox {
         speedText = createStyledText("Speed: 0 ms/drop", "player-info-text");
         getChildren().add(speedText);
 
-        // Next tetromino section
+        // Next tetromino preview
         nextBlockText = createStyledText("Next Tetromino:", "next-block-text");
         getChildren().add(nextBlockText);
-
-        // Direct Group for Tetromino preview (no placeholder)
         nextBlockGroup = new Group();
         getChildren().add(nextBlockGroup);
 
-       // Message overlay
+        // Pause message overlay
         messageOverlay = new StackPane();
-        messageOverlay.setPickOnBounds(false); // allows clicks to pass through
-        messageOverlay.setVisible(false);      // hidden by default
+        messageOverlay.setPickOnBounds(false);
+        messageOverlay.setVisible(false);
         messageOverlay.setMouseTransparent(true);
 
         messageText = createStyledText("", "paused-message");
         messageText.setTextAlignment(TextAlignment.CENTER);
         messageOverlay.getChildren().add(messageText);
-
-        // Overlay must be added last so it appears on top
         getChildren().add(messageOverlay);
     }
 
@@ -86,13 +88,11 @@ public class ControlPanel extends VBox {
         return text;
     }
 
-    //** Updates the next tetromino preview with real shape */
+    /** Update the next tetromino preview */
     public void setNextBlock(Rectangle[] blocks, int[][] positions) {
         nextBlockGroup.getChildren().clear();
-
         if (blocks == null || positions == null || blocks.length == 0) return;
 
-        // Compute bounding box
         double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
         double maxX = Double.MIN_VALUE, maxY = Double.MIN_VALUE;
         for (int[] pos : positions) {
@@ -104,12 +104,8 @@ public class ControlPanel extends VBox {
 
         double tetWidth = maxX - minX + 1;
         double tetHeight = maxY - minY + 1;
-
-        // Decide maximum size for preview
-        double maxSize = 50; // you can adjust as needed
+        double maxSize = 50;
         double cellSize = maxSize / Math.max(tetWidth, tetHeight);
-
-        // Center offsets
         double offsetX = (maxSize - tetWidth * cellSize) / 2 - minX * cellSize;
         double offsetY = (maxSize - tetHeight * cellSize) / 2 - minY * cellSize;
 
@@ -125,64 +121,60 @@ public class ControlPanel extends VBox {
         }
     }
 
-    /** Updates the game score */
+    // --- Score and level updates ---
     public void setScore(int score) {
         scoreText.setText("Score: " + score);
-        scoreText.getStyleClass().add("score-text");
     }
 
-    /** Updates the current level */
     public void setLevel(int level) {
         currentLevelText.setText("Current Level: " + level);
     }
 
-    /** Updates the initial level */
     public void setInitialLevel(int level) {
         initialLevelText.setText("Initial Level: " + level);
     }
 
-    /** Updates the current drop speed */
-    public void setSpeed(double msPerDrop) {
-        speedText.setText("Speed: " + String.format("%.0f", msPerDrop) + " ms/drop");
-    }
-
-    /** Updates the player type */
     public void setPlayerType(String type) {
         playerTypeText.setText("Player Type: " + type);
     }
 
-    /** Updates the line cleared count */
     public void setLineCleared(int count) {
         lineClearedText.setText("Line Cleared: " + count);
     }
 
-    /** Show floating pause message */
+    public void setSpeed(double msPerDrop) {
+        speedText.setText("Speed: " + String.format("%.0f", msPerDrop) + " ms/drop");
+    }
+
     public void showMessage(String message) {
         messageText.setText(message);
         messageOverlay.setVisible(true);
     }
 
-    /** Clear the floating pause message */
     public void clearMessage() {
         messageText.setText("");
         messageOverlay.setVisible(false);
     }
 
-    /* -------------------------
-     * Binding helpers (for live updates)
-     * ------------------------- */
+    // --- Bindings to ScoreManager for live updates ---
+    public void bindScoreManager(ScoreManager scoreManager) {
+        if (scoreManager == null) return;
+        bindScore(scoreManager.scoreProperty(playerIndex));
+        bindLevel(scoreManager.levelProperty(playerIndex));
+        bindLinesCleared(scoreManager.linesClearedProperty(playerIndex));
+        // Set initial level from ScoreManager
+        setInitialLevel(scoreManager.getInitialLevel(playerIndex));
+    }
+
     public void bindScore(IntegerProperty scoreProp) {
-        if (scoreProp == null) return;
-        scoreText.textProperty().bind(Bindings.concat("Score: ", scoreProp.asString()));
+        if (scoreProp != null) scoreText.textProperty().bind(Bindings.concat("Score: ", scoreProp.asString()));
     }
 
     public void bindLevel(IntegerProperty levelProp) {
-        if (levelProp == null) return;
-        currentLevelText.textProperty().bind(Bindings.concat("Current Level: ", levelProp.asString()));
+        if (levelProp != null) currentLevelText.textProperty().bind(Bindings.concat("Current Level: ", levelProp.asString()));
     }
 
     public void bindLinesCleared(IntegerProperty linesProp) {
-        if (linesProp == null) return;
-        lineClearedText.textProperty().bind(Bindings.concat("Line Cleared: ", linesProp.asString()));
+        if (linesProp != null) lineClearedText.textProperty().bind(Bindings.concat("Line Cleared: ", linesProp.asString()));
     }
 }

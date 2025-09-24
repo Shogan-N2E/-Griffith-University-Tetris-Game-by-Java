@@ -84,47 +84,53 @@ public class Game {
         isGameOver = false;
         isPaused = false;
 
-        // reset internal score manager state
+        // Reset score and board
         scoreManager.reset(0);
         scoreManager.setInitialLevel(0, config.getInitialLevel());
         resetBoard();
 
-        // Determine if AI is enabled
-        isAIEnabled = "AI".equals(config.getPlayerOneType());
-        if (isAIEnabled && aiController == null) {
-            aiController = new AIController(this);
+        // Determine AI mode based on config
+        String playerType = config.getPlayerOneType();
+        isAIEnabled = "AI".equals(playerType) || "External".equals(playerType);
+
+        // Initialize AI controller if needed
+        if (isAIEnabled) {
+            if ("AI".equals(playerType)) {
+                aiController = new AIController(this);
+            } else if ("External".equals(playerType)) {
+                aiController = new ExternalAIController(this, "localhost", 3000);
+            }
+        } else {
+            aiController = null; // ensure human mode
         }
 
-        // Set up first pieces
+        // Set up first piece
         nextPiece = TetrominoFactory.createRandomTetromino();
         spawnPieceFromNext(); // sets activePiece and creates the nextPiece
 
-        // Ensure speed and timeline are initialized (updateSpeed creates the Timeline)
+        // Initialize game speed / timeline
         updateSpeed(scoreManager.getCurrentLevel(0));
 
-        // Draw the first piece immediately
+        // Draw first piece
         if (activePiece != null) {
             gameBoard.drawTetromino(activePiece, pieceRow, pieceCol);
         }
 
-        // Update control panel static/display-only items (player type, initial level, next preview, speed)
+        // Update control panel (static items)
         if (gameBoard != null && gameBoard.getControlPanel() != null) {
             ControlPanel cp = gameBoard.getControlPanel();
-            cp.setPlayerType(config.getPlayerOneType());
+            cp.setPlayerType(playerType);
             cp.setInitialLevel(config.getInitialLevel());
-            // Don't call cp.setLevel/setScore/setLineCleared here — those are bound to ScoreManager
-            // Show next block preview (keeps previous behavior)
             updateNextBlockPreview();
             cp.setSpeed(getCurrentDropSpeed());
         }
 
-        // Audio initialization and UI update
+        // Audio setup
         audio.setSound(config.isSoundOn());
         audio.setMusic(config.isMusicOn());
         gameBoard.updateAudioStatusLabel();
 
-        // Ensure only single timeline is running (updateSpeed already created it)
-        // Force focus to the gameboard so key events are received (do this after scene is shown)
+        // Force focus to gameboard
         Platform.runLater(() -> {
             try {
                 gameBoard.getRoot().requestFocus();
@@ -145,6 +151,10 @@ public class Game {
         // Create new timeline: single responsibility -> call moveTetrominoDown() every tick
         timeline = new Timeline(new KeyFrame(Duration.millis(currentSpeed), e -> {
             if (!isPaused && !isGameOver) {
+                // Let AI or external AI make its move
+                if (isAIEnabled && aiController != null) {
+                    aiController.makeMove();
+                }
                 moveTetrominoDown();
             }
         }));
@@ -486,6 +496,10 @@ public class Game {
     /* --- Game AI Logic */
     public Tetromino getActivePiece() {
         return activePiece;
+    }
+
+    public Tetromino getNextPiece() {
+        return nextPiece;
     }
 
     public int getPieceCol() {
