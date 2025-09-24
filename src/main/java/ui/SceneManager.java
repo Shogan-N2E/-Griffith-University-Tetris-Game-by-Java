@@ -15,6 +15,7 @@ import javafx.util.Duration;
 import logic.Game;
 import logic.ScoreManager;
 
+
 /**
  * Manages scene transitions for the Tetris application.
  * Handles navigation between Splash, Main, Play, Config, and High Score screens.
@@ -36,6 +37,18 @@ public class SceneManager {
 
     private static final double SCREEN_USAGE = 0.9;
     private static final Duration RESIZE_ANIM = Duration.millis(160);
+
+    private static ControlPanel controlPanel;
+
+    // --- Add this getter ---
+    public static ControlPanel getControlPanel() {
+        return controlPanel;
+    }
+
+    // Example: setter used when initializing main screen
+    public static void setControlPanel(ControlPanel panel) {
+        controlPanel = panel;
+    }
 
     // === Public API ==========================================================
 
