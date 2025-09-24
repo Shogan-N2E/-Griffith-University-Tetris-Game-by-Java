@@ -1,8 +1,8 @@
 package networking;
 
+import logic.Game;
 import javafx.application.Platform;
 import javax.swing.JOptionPane;
-import logic.Game;
 
 public class ExternalController {
 
@@ -16,6 +16,10 @@ public class ExternalController {
         System.out.println("[ExternalController] Initialized with server " + host + ":" + port);
     }
 
+    /**
+     * Sends the current game state to the server and receives the computed optimal move.
+     * This method does NOT apply the move to the game; ExternalAIController handles that.
+     */
     public OpMove handleInput(PureGame gameState) {
         try {
             System.out.println("[ExternalController] Attempting to connect to server...");
@@ -37,28 +41,12 @@ public class ExternalController {
 
             if (move != null) {
                 System.out.println("[ExternalController] Received move from server: " + move);
-
-                Platform.runLater(() -> {
-                    // Apply rotations
-                    for (int i = 0; i < move.getOpRotate(); i++)
-                        game.rotateTetromino();
-
-                    // Apply horizontal movement
-                    int deltaX = move.getOpX() - game.getPieceCol();
-                    if (deltaX > 0) {
-                        for (int i = 0; i < deltaX; i++) game.moveTetrominoRight();
-                    } else {
-                        for (int i = 0; i < -deltaX; i++) game.moveTetrominoLeft();
-                    }
-
-                    // Drop piece
-                    game.moveTetrominoDown();
-                });
             } else {
                 System.err.println("[ExternalController] No move received from server.");
             }
 
             return move;
+
         } catch (Exception e) {
             System.err.println("[ExternalController] Error: " + e.getMessage());
             e.printStackTrace();

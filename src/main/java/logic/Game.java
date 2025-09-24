@@ -498,6 +498,10 @@ public class Game {
         return activePiece;
     }
 
+    public Tetromino getNextPiece() {
+        return nextPiece;
+    }
+
     public int getPieceCol() {
         return pieceCol;
     }
