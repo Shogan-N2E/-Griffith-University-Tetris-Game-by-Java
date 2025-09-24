@@ -10,12 +10,12 @@ public class PureGame {
     private int width;
     private int height;
     private int[][] cells;          // Board state (0 = empty, 1 = filled)
-    private String currentShape;    // Current Tetromino type (e.g., "I", "O", "T")
-    private String nextShape;       // Next Tetromino type
+    private int[][] currentShape;   // Current Tetromino blocks
+    private int[][] nextShape;      // Next Tetromino blocks (optional)
 
     public PureGame() {}
 
-    public PureGame(int width, int height, int[][] cells, String currentShape, String nextShape) {
+    public PureGame(int width, int height, int[][] cells, int[][] currentShape, int[][] nextShape) {
         this.width = width;
         this.height = height;
         this.cells = cells;
@@ -33,11 +33,11 @@ public class PureGame {
     public int[][] getCells() { return cells; }
     public void setCells(int[][] cells) { this.cells = cells; }
 
-    public String getCurrentShape() { return currentShape; }
-    public void setCurrentShape(String currentShape) { this.currentShape = currentShape; }
+    public int[][] getCurrentShape() { return currentShape; }
+    public void setCurrentShape(int[][] currentShape) { this.currentShape = currentShape; }
 
-    public String getNextShape() { return nextShape; }
-    public void setNextShape(String nextShape) { this.nextShape = nextShape; }
+    public int[][] getNextShape() { return nextShape; }
+    public void setNextShape(int[][] nextShape) { this.nextShape = nextShape; }
 
     @Override
     public String toString() {
@@ -45,8 +45,8 @@ public class PureGame {
                 "width=" + width +
                 ", height=" + height +
                 ", cells=" + Arrays.deepToString(cells) +
-                ", currentShape='" + currentShape + '\'' +
-                ", nextShape='" + nextShape + '\'' +
+                ", currentShape=" + Arrays.deepToString(currentShape) +
+                ", nextShape=" + Arrays.deepToString(nextShape) +
                 '}';
     }
 }

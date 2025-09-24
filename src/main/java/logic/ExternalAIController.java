@@ -97,17 +97,15 @@ public class ExternalAIController extends AIController {
      * Build PureGame DTO from current Game state for sending to server
      */
     private PureGame buildPureGame(Game g) {
-        int[][] cells = g.getBoard();                       // board: 0/1
+        int[][] cells = g.getBoard(); // board: 0/1
         int width = g.getCOLS();
         int height = (cells != null ? cells.length : 0);
 
-        String currentShape = "";
-        if (g.getActivePiece() != null && g.getActivePiece().getType() != null) {
-            currentShape = g.getActivePiece().getType().toString();
-        }
+        int[][] currentShape = null;
+        if (g.getActivePiece() != null)
+            currentShape = g.getActivePiece().getBlocks(); // send the blocks, not the type string
 
-        // Game doesn't expose nextPiece, so we send empty string for nextShape
-        String nextShape = "";
+        int[][] nextShape = null; // optional; Game doesn't expose nextPiece
 
         return new PureGame(width, height, cells, currentShape, nextShape);
     }
