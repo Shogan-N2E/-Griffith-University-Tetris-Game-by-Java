@@ -90,9 +90,16 @@ public class Game {
         resetBoard();
 
         // Determine if AI is enabled
-        isAIEnabled = "AI".equals(config.getPlayerOneType());
-        if (isAIEnabled && aiController == null) {
-            aiController = new AIController(this);
+        // Determine if AI is enabled based on config
+        isAIEnabled = "AI".equals(config.getPlayerOneType())
+                || "External".equals(config.getPlayerOneType());
+
+        if (isAIEnabled) {
+            if ("AI".equals(config.getPlayerOneType())) {
+                aiController = new AIController(this);
+            } else if ("External".equals(config.getPlayerOneType())) {
+                aiController = new ExternalAIController(this, "localhost", 3000);
+            }
         }
 
         // Set up first pieces

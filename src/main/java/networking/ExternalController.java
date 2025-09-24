@@ -2,45 +2,49 @@ package networking;
 
 import javafx.application.Platform;
 import javax.swing.JOptionPane;
+import logic.Game;
 
-/**
- * ExternalController
- * Sends PureGame to the server and receives OpMove from the server.
- * If the server is down, shows a popup alert.
- */
 public class ExternalController {
 
+    private final Game game;
     private final NetworkClient client;
+    private boolean connectionFailed = false;
 
-    public ExternalController(NetworkClient client) {
-        this.client = client;
+    public ExternalController(Game game, String host, int port) {
+        this.game = game;
+        this.client = new NetworkClient(host, port);
     }
 
-    /**
-     * Handle external player input
-     * @param gameState current game state (PureGame)
-     * @return optimal move (OpMove) received from the server, null if failed
-     */
     public OpMove handleInput(PureGame gameState) {
         try {
-            // Try to connect if not already connected
             if (!client.connect()) {
-                Platform.runLater(() ->
-                        JOptionPane.showMessageDialog(null,
-                                "Tetris Server not running. External control disabled.")
-                );
+                if (!connectionFailed) {
+                    connectionFailed = true;
+                    Platform.runLater(() ->
+                            JOptionPane.showMessageDialog(null,
+                                    "Tetris Server not running. External control disabled."));
+                }
                 return null;
             }
 
-            // Send the current game state
             client.sendGameState(gameState);
-
-            // Receive server response
             OpMove move = client.receiveMove();
 
             if (move != null) {
                 System.out.println("Received move from server: " + move);
-                // TODO: Apply move to GameBoard
+
+                Platform.runLater(() -> {
+                    for (int i = 0; i < move.getOpRotate(); i++)
+                        game.rotateTetromino();
+
+                    int deltaX = move.getOpX() - game.getPieceCol();
+                    if (deltaX > 0)
+                        for (int i = 0; i < deltaX; i++) game.moveTetrominoRight();
+                    else
+                        for (int i = 0; i < -deltaX; i++) game.moveTetrominoLeft();
+
+                    game.moveTetrominoDown();
+                });
             } else {
                 System.err.println("No move received from server.");
             }
