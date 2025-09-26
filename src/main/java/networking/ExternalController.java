@@ -2,7 +2,8 @@ package networking;
 
 import logic.Game;
 import javafx.application.Platform;
-import javax.swing.JOptionPane;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
 
 public class ExternalController {
 
@@ -27,11 +28,15 @@ public class ExternalController {
                 if (!connectionFailed) {
                     connectionFailed = true;
                     System.err.println("[ExternalController] Connection failed. Server not running.");
-                    Platform.runLater(() ->
-                            JOptionPane.showMessageDialog(null,
-                                    "Tetris Server not running. External control disabled."));
+                    showDisconnectedWarning();
                 }
                 return null;
+            }
+
+            // reset flag if reconnect succeeds
+            if (connectionFailed) {
+                connectionFailed = false;
+                System.out.println("[ExternalController] Reconnected to server.");
             }
 
             System.out.println("[ExternalController] Connected to server. Sending game state...");
@@ -52,5 +57,16 @@ public class ExternalController {
             e.printStackTrace();
             return null;
         }
+    }
+
+    /** Show a non-blocking JavaFX warning dialog */
+    private void showDisconnectedWarning() {
+        Platform.runLater(() -> {
+            Alert alert = new Alert(AlertType.WARNING);
+            alert.setTitle("Server Disconnected");
+            alert.setHeaderText(null);
+            alert.setContentText("Tetris Server not running. External AI disabled.");
+            alert.show(); // non-blocking, no freeze
+        });
     }
 }

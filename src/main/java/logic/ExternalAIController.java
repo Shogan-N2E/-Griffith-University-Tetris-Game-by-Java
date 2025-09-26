@@ -1,6 +1,7 @@
 package logic;
 
 import javafx.application.Platform;
+import java.util.concurrent.*;
 import networking.ExternalController;
 import networking.OpMove;
 import networking.PureGame;
@@ -43,18 +44,31 @@ public class ExternalAIController extends AIController {
         // 1) Request a move if not yet planned
         if (!movePlanned) {
             PureGame state = buildPureGame(gameRef);
-            CompletableFuture.runAsync(() -> {
-                OpMove op = externalController.handleInput(state);
-                if (op != null) {
-                    System.out.println("[ExternalAIController] Received move from server: " + op);
-                    Platform.runLater(() -> {
-                        currentMove = op;
-                        rotationsRemaining = op.getOpRotate();
-                        targetCol = op.getOpX();
-                        movePlanned = true;
+            CompletableFuture
+                    .supplyAsync(() -> {
+                        try {
+                            // Add timeout in case server hangs
+                            return externalController.handleInput(state);
+                        } catch (Exception e) {
+                            System.err.println("[ExternalAIController] Failed to get move: " + e.getMessage());
+                            return null;
+                        }
+                    })
+                    .orTimeout(2, TimeUnit.SECONDS)  // 🔒 prevent grey freeze
+                    .exceptionally(ex -> {
+                        System.err.println("[ExternalAIController] Timeout or error: " + ex.getMessage());
+                        return null;
+                    })
+                    .thenAccept(op -> {
+                        if (op != null) {
+                            Platform.runLater(() -> {
+                                currentMove = op;
+                                rotationsRemaining = op.getOpRotate();
+                                targetCol = op.getOpX();
+                                movePlanned = true;
+                            });
+                        }
                     });
-                }
-            });
             return; // wait for async result
         }
 
