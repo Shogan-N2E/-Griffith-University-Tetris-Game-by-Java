@@ -58,7 +58,15 @@ public class GameConfig {
                 fieldHeight = dto.fieldHeight;
                 initialLevel = dto.initialLevel;
                 playerOneType = dto.playerOneType;
-                playerTwoType = dto.playerTwoType;
+
+                // Treat "Disabled" string as inactive player
+                if ("Disabled (Extend Mode Off)".equals(dto.playerTwoType)) {
+                    playerTwoType = "Human"; // default fallback, but won’t be used
+                    extendMode = false;      // ensure extend mode consistency
+                } else {
+                    playerTwoType = dto.playerTwoType;
+                }
+
                 musicOn = dto.musicOn;
                 soundOn = dto.soundOn;
                 extendMode = dto.extendMode;
@@ -76,7 +84,14 @@ public class GameConfig {
             dto.fieldHeight = fieldHeight;
             dto.initialLevel = initialLevel;
             dto.playerOneType = playerOneType;
-            dto.playerTwoType = playerTwoType;
+
+            // If extend mode is off, show player two as disabled
+            if (!extendMode) {
+                dto.playerTwoType = "Disabled (Extend Mode Off)";
+            } else {
+                dto.playerTwoType = playerTwoType;
+            }
+
             dto.musicOn = musicOn;
             dto.soundOn = soundOn;
             dto.extendMode = extendMode;
