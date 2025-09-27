@@ -33,6 +33,10 @@ public class GameConfig {
         loadFromFile();
     }
 
+    public boolean isExtendedMode() {
+        return extendMode;
+    }
+
     public static synchronized GameConfig getInstance() {
         if (instance == null) {
             instance = new GameConfig();

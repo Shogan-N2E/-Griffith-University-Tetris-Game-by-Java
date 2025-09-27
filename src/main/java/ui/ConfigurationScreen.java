@@ -104,6 +104,7 @@ public class ConfigurationScreen {
         // Back button
         Button backBtn = new Button("Back");
         backBtn.getStyleClass().add("back-button");
+
         backBtn.setOnAction(e -> {
             GameConfig cfg = GameConfig.getInstance();
             // Persist the current user settings
@@ -118,12 +119,21 @@ public class ConfigurationScreen {
                 cfg.setPlayerTwoType(playerTwoType);
             }
 
-            // --- Update ControlPanel fields immediately ---
-            ControlPanel controlPanel = SceneManager.getControlPanel();
-            if (controlPanel != null) {
-                controlPanel.setInitialLevel(cfg.getInitialLevel());
-                controlPanel.setPlayerType(cfg.getPlayerOneType());
+            // --- Update ControlPanel fields immediately for player 0 ---
+            GameBoard player0Board = SceneManager.getCurrentGameBoard(0); // new method to retrieve board
+            if (player0Board != null) {
+                player0Board.getControlPanel().setInitialLevel(cfg.getInitialLevel());
+                player0Board.getControlPanel().setPlayerType(cfg.getPlayerOneType());
             }
+
+            // --- Optionally, update Player 1 ControlPanel if extend mode ---
+            if (extendMode) {
+                GameBoard player1Board = SceneManager.getCurrentGameBoard(1);
+                if (player1Board != null) {
+                    player1Board.getControlPanel().setPlayerType(cfg.getPlayerTwoType());
+                }
+            }
+
             SceneManager.showMainScreen();
         });
 

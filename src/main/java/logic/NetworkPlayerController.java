@@ -6,16 +6,16 @@ import networking.ExternalController;
 import networking.OpMove;
 import networking.PureGame;
 
-import java.util.concurrent.CompletableFuture;
-
 /**
- * ExternalAIController
+ * NetworkPlayerController
  *
- * Requests the best move from a remote server and executes it step-by-step.
+ * Extends AIPlayerController but fetches moves from a remote server
+ * and executes them step-by-step.
  */
-public class ExternalAIController extends AIController {
+public class NetworkPlayerController extends AIPlayerController {
 
     private final Game gameRef;
+    private final int playerIndex;
     private final ExternalController externalController;
 
     private OpMove currentMove;
@@ -23,9 +23,10 @@ public class ExternalAIController extends AIController {
     private int rotationsRemaining = 0;
     private int targetCol = 0;
 
-    public ExternalAIController(Game game, String host, int port) {
-        super(game);
+    public NetworkPlayerController(Game game, int playerIndex, String host, int port) {
+        super(game, playerIndex);        // Pass playerIndex to AIPlayerController
         this.gameRef = game;
+        this.playerIndex = playerIndex;
         this.externalController = new ExternalController(game, host, port);
     }
 
@@ -39,7 +40,7 @@ public class ExternalAIController extends AIController {
 
     @Override
     public void makeMove() {
-        if (gameRef.getActivePiece() == null) return;
+        if (gameRef.getActivePiece(playerIndex) == null) return;
 
         // 1) Request a move if not yet planned
         if (!movePlanned) {
@@ -47,16 +48,15 @@ public class ExternalAIController extends AIController {
             CompletableFuture
                     .supplyAsync(() -> {
                         try {
-                            // Add timeout in case server hangs
                             return externalController.handleInput(state);
                         } catch (Exception e) {
-                            System.err.println("[ExternalAIController] Failed to get move: " + e.getMessage());
+                            System.err.println("[NetworkPlayerController] Failed to get move: " + e.getMessage());
                             return null;
                         }
                     })
-                    .orTimeout(2, TimeUnit.SECONDS)  // 🔒 prevent grey freeze
+                    .orTimeout(2, TimeUnit.SECONDS)
                     .exceptionally(ex -> {
-                        System.err.println("[ExternalAIController] Timeout or error: " + ex.getMessage());
+                        System.err.println("[NetworkPlayerController] Timeout or error: " + ex.getMessage());
                         return null;
                     })
                     .thenAccept(op -> {
@@ -74,39 +74,39 @@ public class ExternalAIController extends AIController {
 
         // 2) Execute rotation step (one per tick)
         if (rotationsRemaining > 0) {
-            gameRef.rotateTetromino();
+            gameRef.rotateTetromino(playerIndex);
             rotationsRemaining--;
             return;
         }
 
         // 3) Execute horizontal movement (one per tick)
-        int colDiff = targetCol - gameRef.getPieceCol();
+        int colDiff = targetCol - gameRef.getPieceCol(playerIndex);
         if (colDiff < 0) {
-            gameRef.moveTetrominoLeft();
+            gameRef.moveTetrominoLeft(playerIndex);
         } else if (colDiff > 0) {
-            gameRef.moveTetrominoRight();
+            gameRef.moveTetrominoRight(playerIndex);
         }
 
         // 4) Reset plan if piece has reached its lock row
-        if (gameRef.getPieceRow() >= getLockRow(gameRef.getActivePiece())) {
+        if (gameRef.getPieceRow(playerIndex) >= getLockRow(gameRef.getActivePiece(playerIndex))) {
             movePlanned = false;
         }
     }
 
     /** Build a simplified game state for the server */
     private PureGame buildPureGame(Game g) {
-        int[][] board = g.getBoard();
-        int[][] currentShape = g.getActivePiece() != null ? g.getActivePiece().getBlocks() : null;
-        int[][] nextShape = g.getNextPiece() != null ? g.getNextPiece().getBlocks() : null;
+        int[][] board = g.getBoard(playerIndex);
+        int[][] currentShape = g.getActivePiece(playerIndex) != null ? g.getActivePiece(playerIndex).getBlocks() : null;
+        int[][] nextShape = g.getNextPiece(playerIndex) != null ? g.getNextPiece(playerIndex).getBlocks() : null;
 
-        return new PureGame(g.getCOLS(), board.length, board, currentShape, nextShape);
+        return new PureGame(board[0].length, board.length, board, currentShape, nextShape);
     }
 
     /** Calculate the row where the current piece would lock */
     private int getLockRow(Tetromino piece) {
-        int[][] board = gameRef.getBoard();
-        int row = gameRef.getPieceRow();
-        while (canPlace(piece.getBlocks(), row + 1, gameRef.getPieceCol(), board)) {
+        int[][] board = gameRef.getBoard(playerIndex);
+        int row = gameRef.getPieceRow(playerIndex);
+        while (canPlace(piece.getBlocks(), row + 1, gameRef.getPieceCol(playerIndex), board)) {
             row++;
         }
         return row;

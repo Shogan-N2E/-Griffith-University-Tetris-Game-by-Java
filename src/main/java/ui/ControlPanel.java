@@ -4,7 +4,8 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.property.IntegerProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
-import javafx.scene.layout.*;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
@@ -15,6 +16,7 @@ import logic.ScoreManager;
 /**
  * ControlPanel displays game information on the right side of the game board.
  * Shows the next tetromino preview, current score, and current level.
+ * Refactored for multiplayer support.
  */
 public class ControlPanel extends VBox {
 
@@ -31,25 +33,21 @@ public class ControlPanel extends VBox {
     private StackPane messageOverlay;
     private Text messageText;
 
-    private int playerIndex = 0; // currently only 1-player supported
+    private int playerIndex; // player index for multiplayer
 
-    public ControlPanel() {
-        this("Player1");
-    }
-
-    public ControlPanel(String playerName) {
+    public ControlPanel(int playerIndex) {
+        this.playerIndex = playerIndex;
         getStyleClass().add("control-panel");
         setAlignment(Pos.TOP_CENTER);
         setSpacing(15);
 
-        // --- Read initial values from GameConfig ---
         GameConfig config = GameConfig.getInstance();
         int initialLevelValue = config.getInitialLevel();
-        String playerOneType = config.getPlayerOneType();
+        String playerType = config.getPlayerOneType(); // default text
 
         // Player info section
-        Text playerInfoTitle = createStyledText("Game Info: (" + playerName + ")", "player-info-title");
-        playerTypeText = createStyledText("Player Type: " + playerOneType, "player-info-text");
+        Text playerInfoTitle = createStyledText("Game Info: (Player " + (playerIndex + 1) + ")", "player-info-title");
+        playerTypeText = createStyledText("Player Type: " + playerType, "player-info-text");
         initialLevelText = createStyledText("Initial Level: " + initialLevelValue, "player-info-text");
         currentLevelText = createStyledText("Current Level: " + initialLevelValue, "player-info-text");
         lineClearedText = createStyledText("Line Cleared: 0", "player-info-text");
@@ -162,7 +160,6 @@ public class ControlPanel extends VBox {
         bindScore(scoreManager.scoreProperty(playerIndex));
         bindLevel(scoreManager.levelProperty(playerIndex));
         bindLinesCleared(scoreManager.linesClearedProperty(playerIndex));
-        // Set initial level from ScoreManager
         setInitialLevel(scoreManager.getInitialLevel(playerIndex));
     }
 

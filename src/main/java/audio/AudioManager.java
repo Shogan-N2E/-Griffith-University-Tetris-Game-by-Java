@@ -65,7 +65,7 @@ public class AudioManager {
     }
 
     /** --- Background music control --- */
-    public void toggleBackgroundMusic() { setMusic(!musicOn); }
+    public void toggleMusic() { setMusic(!musicOn); }
     public void toggleSound() { setSound(!soundOn); }
 
     public void setMusic(boolean on) {

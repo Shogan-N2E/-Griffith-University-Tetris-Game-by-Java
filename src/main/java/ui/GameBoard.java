@@ -22,20 +22,32 @@ import logic.Game;
 import logic.ScoreManager;
 import logic.Tetromino;
 import audio.AudioManager;
+import logic.HumanPlayerController;
 
+/**
+ * GameBoard displays the play area and related UI for a single player.
+ * This class preserves the full style/features of the original single-player
+ * GameBoard but is parameterized by playerIndex to support two-player mode.
+ *
+ * Usage:
+ *   new GameBoard(playerIndex)  // playerIndex = 0 or 1
+ */
 public class GameBoard {
 
-    private double cellSize = 22; // default cell size
+    private double cellSize = 22; // default cell size (may be adjusted to fit screen)
     private final int COLS;
     private final int ROWS;
+
+    private final int playerIndex;
 
     private VBox root;
     private Canvas gameCanvas;
 
+    // board buffers for this board instance
     private boolean[][] board;
     private boolean[][] tempBoard;
 
-    private ControlPanel controlPanel;
+    private ControlPanel controlPanel;        // internal panel (preserved)
     private ExitOverlay exitOverlay;
 
     private StackPane layer;
@@ -48,21 +60,26 @@ public class GameBoard {
     private Label audioStatus;
     private StackPane controlPanelWrapper;
 
-    public GameBoard() {
+    // optional human controller reference (created if needed on setGame)
+    private HumanPlayerController humanController;
+
+    public GameBoard(int playerIndex) {
+        this.playerIndex = playerIndex;
+
         GameConfig config = GameConfig.getInstance();
 
-        // Enforce board size limits
+        // Board size: enforce limits (same as original)
         int cfgCols = config.getFieldWidth();
         int cfgRows = config.getFieldHeight();
-        COLS = Math.max(5, Math.min(15, cfgCols));
-        ROWS = Math.max(15, Math.min(30, cfgRows));
+        this.COLS = Math.max(5, Math.min(15, cfgCols));
+        this.ROWS = Math.max(15, Math.min(30, cfgRows));
 
         board = new boolean[ROWS][COLS];
         tempBoard = new boolean[ROWS][COLS];
 
         layer = new StackPane();
 
-        // Background
+        // Background image with blur (preserve style)
         Image backgroundImage = new Image(getClass().getResource("/assets/images/PlayBackground.jpeg").toExternalForm());
         ImageView backgroundView = new ImageView(backgroundImage);
         backgroundView.setPreserveRatio(false);
@@ -72,13 +89,14 @@ public class GameBoard {
         backgroundView.fitHeightProperty().bind(layer.heightProperty());
         layer.getChildren().add(backgroundView);
 
-        // Labels
+        // Title label
         Text playText = new Text("PLAY");
         playText.getStyleClass().add("play-label");
         playText.setFill(Color.web("#4CAF50"));
         playText.setStroke(Color.WHITE);
         playText.setStrokeWidth(2);
 
+        // Audio status label
         audioStatus = new Label();
         audioStatus.getStyleClass().add("audio-status-label");
         updateAudioStatusLabel();
@@ -91,9 +109,9 @@ public class GameBoard {
         StackPane canvasWrapper = new StackPane(gameCanvas);
         canvasWrapper.getStyleClass().add("game-canvas-wrapper");
         gameCanvas.getStyleClass().add("game-canvas");
-        redraw();
+        redraw(); // initial draw
 
-        // Pause overlay
+        // Pause overlay (same look and message as before)
         pauseOverlay = new StackPane();
         pauseOverlay.setPickOnBounds(false);
         pauseOverlay.setVisible(false);
@@ -102,30 +120,33 @@ public class GameBoard {
         pauseOverlay.getChildren().add(pauseText);
         canvasWrapper.getChildren().add(pauseOverlay);
 
-        // Control panel
-        controlPanel = new ControlPanel();
+        // Control panel (preserved)
+        controlPanel = new ControlPanel(playerIndex); // pass player index
         controlPanel.setLevel(config.getInitialLevel());
         controlPanel.setInitialLevel(config.getInitialLevel());
-        controlPanel.setPlayerType(config.getPlayerOneType());
 
-        // Back button
+        // For playerIndex, if config provides specific names/types we won't overwrite here;
+        // Game (multi) will set control panels passed from SceneManager instead.
+
+        // Back button (preserved behavior)
         Button backBtn = new Button("Back");
         backBtn.getStyleClass().add("back-button");
         backBtn.setOnAction(e -> onBackPressed());
 
-        // Exit overlay
+        // Exit overlay (preserved)
         exitOverlay = new ExitOverlay(
                 () -> {
                     exitOverlay.setVisible(false);
-                    if (game != null && !game.isGameOver()) {
-                        game.showScoreIfTopTen();
+                    if (game != null) {
+                        // Always call the multi-player method
+                        game.showScoresIfTopTenOnExit();
                     }
                     SceneManager.showMainScreen();
                 },
                 () -> {
                     exitOverlay.setVisible(false);
                     if (pausedByBack && game != null) {
-                        game.resumeGame();
+                        game.resumeGame(playerIndex);
                         pausedByBack = false;
                     }
                 }
@@ -133,7 +154,8 @@ public class GameBoard {
         exitOverlay.setVisible(false);
         enableExitDrag();
 
-        // Assemble UI
+
+        // Assemble UI (preserved layout)
         controlPanelWrapper = new StackPane(controlPanel);
         controlPanelWrapper.getStyleClass().add("control-panel-wrapper");
         HBox gameContent = new HBox(0, canvasWrapper, controlPanelWrapper);
@@ -147,12 +169,12 @@ public class GameBoard {
 
         root = new VBox(layer);
 
-        // Resize window to fit board
+        // Dynamic resize (preserve)
         Platform.runLater(this::adjustWindowSize);
     }
 
-    /** Adjusts window to fit the board while keeping cell size */
-    private void adjustWindowSize() {
+    /** --- Resize logic preserved from old version --- */
+    public void adjustWindowSize() {
         double screenWidth = Screen.getPrimary().getVisualBounds().getWidth();
         double screenHeight = Screen.getPrimary().getVisualBounds().getHeight();
 
@@ -178,55 +200,103 @@ public class GameBoard {
         redraw();
     }
 
+    /** Call this when Game is ready and wants a GameBoard link. */
+    public void setGame(Game game) {
+        this.game = game;
+
+        // Create a human controller for this player if the game indicates Human type
+        try {
+            boolean human = false;
+            String type = null;
+            try { type = game.getPlayerType(playerIndex); } catch (Throwable ignored) {}
+            if (type != null) human = "Human".equalsIgnoreCase(type);
+            else {
+                // fallback to GameConfig
+                GameConfig cfg = GameConfig.getInstance();
+                if (playerIndex == 0) human = "Human".equalsIgnoreCase(cfg.getPlayerOneType());
+                else human = "Human".equalsIgnoreCase(cfg.getPlayerTwoType());
+            }
+
+            if (human) {
+                // create controller if not yet created
+                if (humanController == null) humanController = new HumanPlayerController(game, this, playerIndex);
+            }
+        } catch (Throwable ignored) {}
+
+        //Bind the proper control panel for this player
+        if (game != null) {
+            try {
+                ScoreManager sm = game.getScoreManager();
+                ControlPanel panel = game.getControlPanel(playerIndex); // get from array
+                if (sm != null && panel != null) {
+                    panel.bindScore(sm.scoreProperty(playerIndex));
+                    panel.bindLevel(sm.levelProperty(playerIndex));
+                    panel.bindLinesCleared(sm.linesClearedProperty(playerIndex));
+                    sm.levelProperty(playerIndex).addListener((obs, oldLevel, newLevel) ->
+                            panel.setSpeed(game.calculateSpeedForLevel(newLevel.intValue())));
+                    panel.setSpeed(game.calculateSpeedForLevel(sm.getCurrentLevel(playerIndex)));
+                }
+            } catch (Throwable ignored) { /* keep compatibility w/ variants of Game */ }
+        }
+
+        updateAudioStatusLabel();
+    }
+
+    /** Backwards-compatible way to start with controls focus */
     public void setGameWithControls(Game game) {
         setGame(game);
         layer.setFocusTraversable(true);
         Platform.runLater(layer::requestFocus);
     }
 
+    /** Forward key presses (keeps old mapping) — maps to playerIndex-aware Game methods */
     public void forwardKeyPress(KeyEvent event) {
         if (game == null || event.isConsumed()) return;
-        switch (event.getCode()) {
-            case A, LEFT -> game.moveTetrominoLeft();
-            case D, RIGHT -> game.moveTetrominoRight();
-            case SPACE, DOWN -> game.moveTetrominoDown();
-            case W, UP -> game.rotateTetromino();
-            case P -> {
-                game.togglePause();
-                pauseOverlay.setVisible(game.isPaused());
-            }
-            case M -> { game.toggleMusic(); updateAudioStatusLabel(); }
-            case S -> { game.toggleSound(); updateAudioStatusLabel(); }
+        if (humanController != null) {
+            humanController.handleKeyPress(event);
         }
-        event.consume();
-    }
-
-    public void setGame(Game game) {
-        this.game = game;
-        if (game != null && game.getScoreManager() != null && controlPanel != null) {
-            ScoreManager sm = game.getScoreManager();
-            controlPanel.bindScore(sm.scoreProperty(0));
-            controlPanel.bindLevel(sm.levelProperty(0));
-            controlPanel.bindLinesCleared(sm.linesClearedProperty(0));
-            sm.levelProperty(0).addListener((obs, oldLevel, newLevel) ->
-                    controlPanel.setSpeed(game.calculateSpeedForLevel(newLevel.intValue())));
-            controlPanel.setSpeed(game.calculateSpeedForLevel(sm.getCurrentLevel(0)));
-        }
-        updateAudioStatusLabel();
     }
 
     private void onBackPressed() {
         if (game == null) return;
-        if (!game.isGameOver()) {
-            if (!game.isPaused()) {
-                game.pauseGame(true);
+
+        try {
+            int players = game.getNumPlayers();
+            boolean anyRunning = false;
+
+            for (int i = 0; i < players; i++) {
+                if (!game.isGameOver(i) && !game.isPaused(i)) {
+                    anyRunning = true;
+                    break;
+                }
+            }
+
+            if (anyRunning) {
+                for (int i = 0; i < players; i++) {
+                    if (!game.isPaused(i)) game.pauseGame(i);
+                }
                 pausedByBack = true;
-            } else pausedByBack = false;
-            exitOverlay.setVisible(true);
-            exitOverlay.toFront();
-        } else {
-            game.showScoreIfTopTen();
-            SceneManager.showMainScreen();
+                exitOverlay.setVisible(true);
+                exitOverlay.toFront();
+            } else {
+                // No running games, show scores for all players
+                game.showScoresIfTopTenOnExit();
+                SceneManager.showMainScreen();
+            }
+
+        } catch (Throwable t) {
+            // fallback: single-player style
+            if (!game.isGameOver(playerIndex)) {
+                if (!game.isPaused(playerIndex)) {
+                    try { game.pauseGame(playerIndex); } catch (Throwable ignored) {}
+                    pausedByBack = true;
+                } else pausedByBack = false;
+                exitOverlay.setVisible(true);
+                exitOverlay.toFront();
+            } else {
+                try { game.showScoresIfTopTenOnExit(); } catch (Throwable ignored) {}
+                SceneManager.showMainScreen();
+            }
         }
     }
 
@@ -246,33 +316,31 @@ public class GameBoard {
 
     public VBox getRoot() { return root; }
     public ControlPanel getControlPanel() { return controlPanel; }
+    public StackPane getPauseOverlay() { return pauseOverlay; }
 
     public void redraw() {
         GraphicsContext gc = gameCanvas.getGraphicsContext2D();
         gc.clearRect(0, 0, gameCanvas.getWidth(), gameCanvas.getHeight());
-        drawGrid();
-        drawBoard();
-        drawTempBoard();
+        drawGrid(gc);
+        drawBoard(gc);
+        drawTempBoard(gc);
     }
 
-    private void drawGrid() {
-        GraphicsContext gc = gameCanvas.getGraphicsContext2D();
+    private void drawGrid(GraphicsContext gc) {
         gc.setStroke(Color.DARKGRAY);
         gc.setLineWidth(1);
         for (int r = 0; r <= ROWS; r++) gc.strokeLine(0, r * cellSize, COLS * cellSize, r * cellSize);
         for (int c = 0; c <= COLS; c++) gc.strokeLine(c * cellSize, 0, c * cellSize, ROWS * cellSize);
     }
 
-    private void drawBoard() {
-        GraphicsContext gc = gameCanvas.getGraphicsContext2D();
+    private void drawBoard(GraphicsContext gc) {
         gc.setFill(Color.BLUE);
         for (int r = 0; r < ROWS; r++)
             for (int c = 0; c < COLS; c++)
                 if (board[r][c]) gc.fillRect(c * cellSize + 1, r * cellSize + 1, cellSize - 2, cellSize - 2);
     }
 
-    private void drawTempBoard() {
-        GraphicsContext gc = gameCanvas.getGraphicsContext2D();
+    private void drawTempBoard(GraphicsContext gc) {
         gc.setFill(Color.RED);
         for (int r = 0; r < ROWS; r++)
             for (int c = 0; c < COLS; c++)
@@ -281,7 +349,8 @@ public class GameBoard {
 
     public void setBoard(boolean[][] newBoard) {
         for (int r = 0; r < ROWS; r++)
-            for (int c = 0; c < COLS; c++) board[r][c] = newBoard[r][c];
+            for (int c = 0; c < COLS; c++)
+                board[r][c] = (newBoard != null && newBoard[r][c]);
         redraw();
     }
 
@@ -341,4 +410,6 @@ public class GameBoard {
 
     public double getCanvasWidth() { return COLS * cellSize; }
     public double getCanvasHeight() { return ROWS * cellSize; }
+
+    public HumanPlayerController getHumanController() { return humanController; }
 }

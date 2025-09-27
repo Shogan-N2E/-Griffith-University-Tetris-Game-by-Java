@@ -1,5 +1,6 @@
 package ui;
 
+import config.GameConfig;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
@@ -9,17 +10,22 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.geometry.Pos;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import logic.Game;
 import logic.ScoreManager;
-
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * Manages scene transitions for the Tetris application.
- * Handles navigation between Splash, Main, Play, Config, and High Score screens.
- * Window scales dynamically for Play screen only; other screens stay at design size.
+ * SceneManager handles switching between screens.
+ * This preserves your original dynamic-resize helpers and style-loading.
+ * showPlayScreen() creates two GameBoard + two ControlPanel and constructs
+ * the multiplayer Game with: new Game(gameBoards, controlPanels, config, playerTypes)
  */
 public class SceneManager {
 
@@ -29,28 +35,36 @@ public class SceneManager {
     private static final double DESIGN_WIDTH = 1024;
     private static final double DESIGN_HEIGHT = 900;
 
-    // Aspect ratio we keep during manual resizes; updated only for Play screen
     private static double currentAspectRatio = DESIGN_WIDTH / DESIGN_HEIGHT;
-
     private static boolean splashShown = false;
     private static boolean programmaticResizeInProgress = false;
 
     private static final double SCREEN_USAGE = 0.9;
     private static final Duration RESIZE_ANIM = Duration.millis(160);
 
-    private static ControlPanel controlPanel;
+    // --- Multiplayer support: store GameBoards by player index ---
+    private static final Map<Integer, GameBoard> gameBoards = new HashMap<>();
 
-    // --- Add this getter ---
-    public static ControlPanel getControlPanel() {
-        return controlPanel;
+    /** Register a GameBoard for a specific player index */
+    public static void registerGameBoard(int playerIndex, GameBoard board) {
+        if (board != null) {
+            gameBoards.put(playerIndex, board);
+        }
     }
 
-    // Example: setter used when initializing main screen
-    public static void setControlPanel(ControlPanel panel) {
-        controlPanel = panel;
+    /** Retrieve the GameBoard for a specific player index */
+    public static GameBoard getCurrentGameBoard(int playerIndex) {
+        return gameBoards.get(playerIndex);
     }
 
-    // === Public API ==========================================================
+    /** Optional: remove board when game ends */
+    public static void unregisterGameBoard(int playerIndex) {
+        gameBoards.remove(playerIndex);
+    }
+
+    // ------------------------------------------------------------------------
+    // Original SceneManager methods
+    // ------------------------------------------------------------------------
 
     public static void init(Stage stage) {
         primaryStage = stage;
@@ -65,9 +79,8 @@ public class SceneManager {
         }
 
         primaryStage.show();
-
-        installAspectLock(primaryStage); // Only affects Play screen when resizing
-        requestResizeToDesign(); // Default design size
+        installAspectLock(primaryStage);
+        requestResizeToDesign();
     }
 
     public static void showSplashScreen() {
@@ -91,25 +104,54 @@ public class SceneManager {
     }
 
     public static void showPlayScreen() {
-        GameBoard play = new GameBoard();
-        config.GameConfig gameConfig = config.GameConfig.getInstance();
-        Game game = new Game(play, gameConfig);
+        GameConfig config = GameConfig.getInstance();
+        String[] playerTypes = new String[] { config.getPlayerOneType(), config.getPlayerTwoType() };
 
-        play.setGameWithControls(game);
+        GameBoard[] boards = new GameBoard[playerTypes.length];
+        ControlPanel[] panels = new ControlPanel[playerTypes.length];
 
-        Scene scene = new Scene(play.getRoot());
+        for (int i = 0; i < playerTypes.length; i++) {
+            boards[i] = new GameBoard(i);
+            panels[i] = new ControlPanel(i);
+            panels[i].setPlayerType(playerTypes[i]);
+            panels[i].setInitialLevel(config.getInitialLevel());
+
+            // Register GameBoard for SceneManager access
+            registerGameBoard(i, boards[i]);
+        }
+
+        Game game = new Game(boards, panels, config, playerTypes);
+
+        HBox gameArea = new HBox(20);
+        gameArea.setAlignment(Pos.CENTER);
+        for (int i = 0; i < playerTypes.length; i++) {
+            VBox boardWithPanel = new VBox(10, boards[i].getRoot(), panels[i]);
+            boardWithPanel.setAlignment(Pos.TOP_CENTER);
+            gameArea.getChildren().add(boardWithPanel);
+
+            boards[i].adjustWindowSize();
+        }
+
+        Scene scene = new Scene(gameArea, 1200, 700);
         applyStyles(scene);
 
-        scene.setOnKeyPressed(event -> play.forwardKeyPress(event));
+        Stage stage = primaryStage;
+        stage.setScene(scene);
+        stage.setTitle("Multiplayer Tetris");
 
-        primaryStage.setScene(scene);
-        primaryStage.setTitle("Tetris - Play");
+        scene.setOnKeyPressed(event -> {
+            for (int i = 0; i < playerTypes.length; i++) {
+                boards[i].forwardKeyPress(event);
+            }
+        });
 
-        Platform.runLater(play::requestKeyFocus);
+        Platform.runLater(() -> {
+            for (GameBoard board : boards) board.requestKeyFocus();
+        });
+
+        stage.show();
         game.start();
-
-        // Dynamic resizing only for Play screen
-        Platform.runLater(() -> requestResizeToMatch(play.getRoot()));
+        Platform.runLater(() -> requestResizeToMatch(gameArea));
     }
 
     public static void showConfigurationScreen() {
@@ -130,8 +172,7 @@ public class SceneManager {
         requestResizeToDesign();
     }
 
-    // === Resizing Helpers ===================================================
-
+    // --- Resizing helpers (preserved) ---
     private static void requestResizeTo(double desiredContentWidth, double desiredContentHeight) {
         if (primaryStage == null || primaryStage.getScene() == null) return;
 
@@ -248,4 +289,6 @@ public class SceneManager {
             }
         });
     }
+
+    public static Stage getPrimaryStage() { return primaryStage; }
 }
