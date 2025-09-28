@@ -34,6 +34,7 @@ import logic.HumanPlayerController;
  */
 public class GameBoard {
 
+    private final SceneManager sceneManager;
     private double cellSize = 22; // default cell size (may be adjusted to fit screen)
     private final int COLS;
     private final int ROWS;
@@ -63,8 +64,9 @@ public class GameBoard {
     // optional human controller reference (created if needed on setGame)
     private HumanPlayerController humanController;
 
-    public GameBoard(int playerIndex) {
+    public GameBoard(int playerIndex, SceneManager sceneManager) {
         this.playerIndex = playerIndex;
+        this.sceneManager = sceneManager;
 
         GameConfig config = GameConfig.getInstance();
 
@@ -141,7 +143,7 @@ public class GameBoard {
                         // Always call the multi-player method
                         game.showScoresIfTopTenOnExit();
                     }
-                    SceneManager.showMainScreen();
+                    sceneManager.showMainScreen();
                 },
                 () -> {
                     exitOverlay.setVisible(false);
@@ -281,7 +283,7 @@ public class GameBoard {
             } else {
                 // No running games, show scores for all players
                 game.showScoresIfTopTenOnExit();
-                SceneManager.showMainScreen();
+                sceneManager.showMainScreen();
             }
 
         } catch (Throwable t) {
@@ -295,7 +297,7 @@ public class GameBoard {
                 exitOverlay.toFront();
             } else {
                 try { game.showScoresIfTopTenOnExit(); } catch (Throwable ignored) {}
-                SceneManager.showMainScreen();
+                sceneManager.showMainScreen();
             }
         }
     }

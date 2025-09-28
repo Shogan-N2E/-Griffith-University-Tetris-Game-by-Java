@@ -7,93 +7,87 @@ import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
-import javafx.geometry.Pos;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import logic.Game;
 import logic.ScoreManager;
+
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * SceneManager handles switching between screens.
- * This preserves your original dynamic-resize helpers and style-loading.
- * showPlayScreen() creates two GameBoard + two ControlPanel and constructs
- * the multiplayer Game with: new Game(gameBoards, controlPanels, config, playerTypes)
+ * SceneManager handles switching between screens in instance-based style.
+ * Supports multiple players and keeps ScoreManager per instance.
  */
 public class SceneManager {
 
-    private static Stage primaryStage;
-    private static final ScoreManager scoreManager = new ScoreManager();
+    private final Stage primaryStage;
+    private final ScoreManager scoreManager;
+    private final Map<Integer, GameBoard> gameBoards = new HashMap<>();
 
     private static final double DESIGN_WIDTH = 1024;
     private static final double DESIGN_HEIGHT = 900;
-
-    private static double currentAspectRatio = DESIGN_WIDTH / DESIGN_HEIGHT;
-    private static boolean splashShown = false;
-    private static boolean programmaticResizeInProgress = false;
-
+    private double currentAspectRatio = DESIGN_WIDTH / DESIGN_HEIGHT;
+    private boolean splashShown = false;
+    private boolean programmaticResizeInProgress = false;
     private static final double SCREEN_USAGE = 0.9;
     private static final Duration RESIZE_ANIM = Duration.millis(160);
 
-    // --- Multiplayer support: store GameBoards by player index ---
-    private static final Map<Integer, GameBoard> gameBoards = new HashMap<>();
-
-    /** Register a GameBoard for a specific player index */
-    public static void registerGameBoard(int playerIndex, GameBoard board) {
-        if (board != null) {
-            gameBoards.put(playerIndex, board);
-        }
+    // ----------------------
+    // Constructor
+    // ----------------------
+    public SceneManager(Stage stage, int numPlayers) {
+        this.primaryStage = stage;
+        this.scoreManager = new ScoreManager(numPlayers);
+        this.primaryStage.setResizable(true);
+        this.primaryStage.setTitle("Tetris Game");
+        installAspectLock(primaryStage);
     }
 
-    /** Retrieve the GameBoard for a specific player index */
-    public static GameBoard getCurrentGameBoard(int playerIndex) {
+    public ScoreManager getScoreManager() {
+        return scoreManager;
+    }
+
+    /** Public getter for individual GameBoard */
+    public GameBoard getGameBoard(int playerIndex) {
         return gameBoards.get(playerIndex);
     }
 
-    /** Optional: remove board when game ends */
-    public static void unregisterGameBoard(int playerIndex) {
-        gameBoards.remove(playerIndex);
-    }
-
-    // ------------------------------------------------------------------------
-    // Original SceneManager methods
-    // ------------------------------------------------------------------------
-
-    public static void init(Stage stage) {
-        primaryStage = stage;
-        primaryStage.setResizable(true);
-        primaryStage.setTitle("Tetris Game");
-
+    // ----------------------
+    // Initialization
+    // ----------------------
+    public void init() {
         if (!splashShown) {
             splashShown = true;
             showSplashScreen();
         } else {
             showMainScreen();
         }
-
         primaryStage.show();
-        installAspectLock(primaryStage);
         requestResizeToDesign();
     }
 
-    public static void showSplashScreen() {
-        SplashScreen splash = new SplashScreen(primaryStage, SceneManager::showMainScreen);
+    // ----------------------
+    // Screen switching
+    // ----------------------
+    public void showSplashScreen() {
+        SplashScreen splash = new SplashScreen(primaryStage, this::showMainScreen);
         primaryStage.setScene(splash.getScene());
         requestResizeToDesign();
     }
 
-    public static void showMainScreen() {
+    public void showMainScreen() {
         MainScreen start = new MainScreen(
-                SceneManager::showPlayScreen,
-                SceneManager::showConfigurationScreen,
-                SceneManager::showHighScoreScreen,
+                this::showPlayScreen,
+                this::showConfigurationScreen,
+                this::showHighScoreScreen,
                 Platform::exit
         );
         Scene scene = new Scene(start.getRoot());
@@ -103,21 +97,20 @@ public class SceneManager {
         requestResizeToDesign();
     }
 
-    public static void showPlayScreen() {
+    public void showPlayScreen() {
         GameConfig config = GameConfig.getInstance();
-        String[] playerTypes = new String[] { config.getPlayerOneType(), config.getPlayerTwoType() };
+        String[] playerTypes = new String[]{config.getPlayerOneType(), config.getPlayerTwoType()};
 
         GameBoard[] boards = new GameBoard[playerTypes.length];
         ControlPanel[] panels = new ControlPanel[playerTypes.length];
 
         for (int i = 0; i < playerTypes.length; i++) {
-            boards[i] = new GameBoard(i);
+            boards[i] = new GameBoard(i, this);
             panels[i] = new ControlPanel(i);
             panels[i].setPlayerType(playerTypes[i]);
             panels[i].setInitialLevel(config.getInitialLevel());
 
-            // Register GameBoard for SceneManager access
-            registerGameBoard(i, boards[i]);
+            gameBoards.put(i, boards[i]);
         }
 
         Game game = new Game(boards, panels, config, playerTypes);
@@ -134,10 +127,8 @@ public class SceneManager {
 
         Scene scene = new Scene(gameArea, 1200, 700);
         applyStyles(scene);
-
-        Stage stage = primaryStage;
-        stage.setScene(scene);
-        stage.setTitle("Multiplayer Tetris");
+        primaryStage.setScene(scene);
+        primaryStage.setTitle("Multiplayer Tetris");
 
         scene.setOnKeyPressed(event -> {
             for (int i = 0; i < playerTypes.length; i++) {
@@ -149,13 +140,13 @@ public class SceneManager {
             for (GameBoard board : boards) board.requestKeyFocus();
         });
 
-        stage.show();
+        primaryStage.show();
         game.start();
         Platform.runLater(() -> requestResizeToMatch(gameArea));
     }
 
-    public static void showConfigurationScreen() {
-        ConfigurationScreen config = new ConfigurationScreen(SceneManager::showMainScreen);
+    public void showConfigurationScreen() {
+        ConfigurationScreen config = new ConfigurationScreen(this);
         Scene scene = new Scene(config.getRoot());
         applyStyles(scene);
         primaryStage.setScene(scene);
@@ -163,8 +154,8 @@ public class SceneManager {
         requestResizeToDesign();
     }
 
-    public static void showHighScoreScreen() {
-        HighScoreScreen highScore = new HighScoreScreen(scoreManager, SceneManager::showMainScreen);
+    public void showHighScoreScreen() {
+        HighScoreScreen highScore = new HighScoreScreen(scoreManager, this::showMainScreen);
         Scene scene = new Scene(highScore.getRoot());
         applyStyles(scene);
         primaryStage.setScene(scene);
@@ -172,10 +163,10 @@ public class SceneManager {
         requestResizeToDesign();
     }
 
-    // --- Resizing helpers (preserved) ---
-    private static void requestResizeTo(double desiredContentWidth, double desiredContentHeight) {
-        if (primaryStage == null || primaryStage.getScene() == null) return;
-
+    // ----------------------
+    // Resizing helpers
+    // ----------------------
+    private void requestResizeTo(double desiredContentWidth, double desiredContentHeight) {
         Rectangle2D screen = Screen.getPrimary().getVisualBounds();
         double maxContentW = screen.getWidth() * SCREEN_USAGE;
         double maxContentH = screen.getHeight() * SCREEN_USAGE;
@@ -186,16 +177,14 @@ public class SceneManager {
 
         currentAspectRatio = targetContentW / targetContentH;
 
-        double[] deco = windowDecorations(primaryStage);
+        double[] deco = windowDecorations();
         double targetStageW = targetContentW + deco[0];
         double targetStageH = targetContentH + deco[1];
 
         animateResizeAndCenter(targetStageW, targetStageH);
     }
 
-    private static void requestResizeToMatch(Pane contentRoot) {
-        if (primaryStage == null || contentRoot == null) return;
-
+    private void requestResizeToMatch(Pane contentRoot) {
         contentRoot.applyCss();
         contentRoot.layout();
 
@@ -210,30 +199,25 @@ public class SceneManager {
         requestResizeTo(w, h);
     }
 
-    private static void requestResizeToDesign() {
+    private void requestResizeToDesign() {
         requestResizeTo(DESIGN_WIDTH, DESIGN_HEIGHT);
     }
 
-    private static void applyStyles(Scene scene) {
+    private void applyStyles(Scene scene) {
         var cssUrl = SceneManager.class.getResource("/assets/css/style.css");
         if (cssUrl != null) scene.getStylesheets().add(cssUrl.toExternalForm());
     }
 
-    private static double[] windowDecorations(Stage stage) {
-        if (stage.getScene() == null) return new double[]{0, 0};
-
-        double extraW = stage.getWidth() - stage.getScene().getWidth();
-        double extraH = stage.getHeight() - stage.getScene().getHeight();
-
+    private double[] windowDecorations() {
+        if (primaryStage.getScene() == null) return new double[]{0, 0};
+        double extraW = primaryStage.getWidth() - primaryStage.getScene().getWidth();
+        double extraH = primaryStage.getHeight() - primaryStage.getScene().getHeight();
         if (Double.isNaN(extraW) || extraW < 0) extraW = 16;
         if (Double.isNaN(extraH) || extraH < 0) extraH = 39;
-
         return new double[]{extraW, extraH};
     }
 
-    private static void animateResizeAndCenter(double targetStageW, double targetStageH) {
-        if (primaryStage == null) return;
-
+    private void animateResizeAndCenter(double targetStageW, double targetStageH) {
         programmaticResizeInProgress = true;
 
         double startW = primaryStage.getWidth();
@@ -266,7 +250,7 @@ public class SceneManager {
         tl.play();
     }
 
-    private static void installAspectLock(Stage stage) {
+    private void installAspectLock(Stage stage) {
         stage.widthProperty().addListener((obs, oldW, newW) -> {
             if (programmaticResizeInProgress) return;
             double desiredH = newW.doubleValue() / currentAspectRatio;
@@ -289,6 +273,4 @@ public class SceneManager {
             }
         });
     }
-
-    public static Stage getPrimaryStage() { return primaryStage; }
 }

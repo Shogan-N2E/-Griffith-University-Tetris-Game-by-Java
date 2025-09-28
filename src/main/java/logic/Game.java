@@ -70,7 +70,7 @@ public class Game {
         this.currentSpeed = new double[numPlayers];
         this.timelines = new Timeline[numPlayers];
 
-        scoreManager = new ScoreManager();
+        this.scoreManager = new ScoreManager(numPlayers);
 
         for (int i = 0; i < numPlayers; i++) {
             scoreManager.setInitialLevel(i, config.getInitialLevel());
