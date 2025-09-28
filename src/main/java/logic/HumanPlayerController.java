@@ -47,11 +47,11 @@ public class HumanPlayerController extends PlayerController {
             }
             case M -> {
                 audio.toggleMusic();
-                gameBoard.updateAudioStatusLabel();
+                // gameBoard.updateAudioStatusLabel();
             }
             case S -> {
                 audio.toggleSound();
-                gameBoard.updateAudioStatusLabel();
+                // gameBoard.updateAudioStatusLabel();
             }
         }
 

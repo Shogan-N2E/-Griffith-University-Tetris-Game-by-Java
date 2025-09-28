@@ -92,11 +92,12 @@ public class Game {
             this.gameBoards[i].setGame(this);
 
             // Link ControlPanel
-            if (this.controlPanels[i] != null) {
-                this.controlPanels[i].bindScoreManager(scoreManager);
+            if (this.controlPanels[i] != null && scoreManager != null) {
+                this.controlPanels[i].bindScoreManager(scoreManager, i);  // <-- pass player index
                 this.controlPanels[i].setPlayerType(playerTypes[i]);
                 this.controlPanels[i].setInitialLevel(config.getInitialLevel());
             }
+
         }
     }
 
@@ -140,7 +141,7 @@ public class Game {
 
         audio.setSound(config.isSoundOn());
         audio.setMusic(config.isMusicOn());
-        for (GameBoard gb : gameBoards) gb.updateAudioStatusLabel();
+       // for (GameBoard gb : gameBoards) gb.updateAudioStatusLabel();
     }
 
     // --- Speed calculation ---

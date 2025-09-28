@@ -14,12 +14,12 @@ import config.GameConfig;
 import logic.ScoreManager;
 
 /**
- * ControlPanel displays game information on the right side of the game board.
- * Shows the next tetromino preview, current score, and current level.
- * Refactored for multiplayer support.
+ * ControlPanel displays game info (score, level, next tetromino, etc.)
+ * for each player. Compatible with refactored 2-player SceneManager.
  */
 public class ControlPanel extends VBox {
 
+    private final int playerIndex;
     private Text playerTypeText;
     private Text initialLevelText;
     private Text currentLevelText;
@@ -29,11 +29,8 @@ public class ControlPanel extends VBox {
     private Text nextBlockText;
     private Group nextBlockGroup;
 
-    // Pause message overlay
     private StackPane messageOverlay;
     private Text messageText;
-
-    private int playerIndex; // player index for multiplayer
 
     public ControlPanel(int playerIndex) {
         this.playerIndex = playerIndex;
@@ -43,10 +40,10 @@ public class ControlPanel extends VBox {
 
         GameConfig config = GameConfig.getInstance();
         int initialLevelValue = config.getInitialLevel();
-        String playerType = config.getPlayerOneType(); // default text
+        String playerType = (playerIndex == 0) ? config.getPlayerOneType() : config.getPlayerTwoType();
 
         // Player info section
-        Text playerInfoTitle = createStyledText("Game Info: (Player " + (playerIndex + 1) + ")", "player-info-title");
+        Text playerInfoTitle = createStyledText("Game Info (Player " + (playerIndex + 1) + ")", "player-info-title");
         playerTypeText = createStyledText("Player Type: " + playerType, "player-info-text");
         initialLevelText = createStyledText("Initial Level: " + initialLevelValue, "player-info-text");
         currentLevelText = createStyledText("Current Level: " + initialLevelValue, "player-info-text");
@@ -64,9 +61,8 @@ public class ControlPanel extends VBox {
 
         // Next tetromino preview
         nextBlockText = createStyledText("Next Tetromino:", "next-block-text");
-        getChildren().add(nextBlockText);
         nextBlockGroup = new Group();
-        getChildren().add(nextBlockGroup);
+        getChildren().addAll(nextBlockText, nextBlockGroup);
 
         // Pause message overlay
         messageOverlay = new StackPane();
@@ -86,7 +82,7 @@ public class ControlPanel extends VBox {
         return text;
     }
 
-    /** Update the next tetromino preview */
+    /** Update next tetromino preview */
     public void setNextBlock(Rectangle[] blocks, int[][] positions) {
         nextBlockGroup.getChildren().clear();
         if (blocks == null || positions == null || blocks.length == 0) return;
@@ -119,7 +115,7 @@ public class ControlPanel extends VBox {
         }
     }
 
-    // --- Score and level updates ---
+    // --- Score, level, lines ---
     public void setScore(int score) {
         scoreText.setText("Score: " + score);
     }
@@ -154,24 +150,13 @@ public class ControlPanel extends VBox {
         messageOverlay.setVisible(false);
     }
 
-    // --- Bindings to ScoreManager for live updates ---
-    public void bindScoreManager(ScoreManager scoreManager) {
+    // --- Bindings to ScoreManager ---
+    public void bindScoreManager(ScoreManager scoreManager, int playerIndex) {
         if (scoreManager == null) return;
-        bindScore(scoreManager.scoreProperty(playerIndex));
-        bindLevel(scoreManager.levelProperty(playerIndex));
-        bindLinesCleared(scoreManager.linesClearedProperty(playerIndex));
+        // Bind individual properties
+        scoreText.textProperty().bind(Bindings.concat("Score: ", scoreManager.scoreProperty(playerIndex).asString()));
+        currentLevelText.textProperty().bind(Bindings.concat("Current Level: ", scoreManager.levelProperty(playerIndex).asString()));
+        lineClearedText.textProperty().bind(Bindings.concat("Line Cleared: ", scoreManager.linesClearedProperty(playerIndex).asString()));
         setInitialLevel(scoreManager.getInitialLevel(playerIndex));
-    }
-
-    public void bindScore(IntegerProperty scoreProp) {
-        if (scoreProp != null) scoreText.textProperty().bind(Bindings.concat("Score: ", scoreProp.asString()));
-    }
-
-    public void bindLevel(IntegerProperty levelProp) {
-        if (levelProp != null) currentLevelText.textProperty().bind(Bindings.concat("Current Level: ", levelProp.asString()));
-    }
-
-    public void bindLinesCleared(IntegerProperty linesProp) {
-        if (linesProp != null) lineClearedText.textProperty().bind(Bindings.concat("Line Cleared: ", linesProp.asString()));
     }
 }
