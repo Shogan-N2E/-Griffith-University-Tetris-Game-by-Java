@@ -100,15 +100,6 @@
     -fx-background-repeat: no-repeat;  /* no tiling */
     -fx-background-color: transparent; /* fallback transparent */
 }
-
-/* Optional: keep VBox frames transparent so background shows through */
-.player-frame {
-    -fx-background-color:transparent;
-    -fx-padding: 10;
-    -fx-border-radius: 8;
-    -fx-border-color: white;
-    -fx-border-width: 2;
-}
 .gameboard-root {
     -fx-alignment: center;
     -fx-spacing: 0;
@@ -125,10 +116,10 @@
 }
 
 .player-frame {
-    -fx-background-color: #e0e0e0; /* light gray background */
-    -fx-border-color: #888888;     /* border color */
-    -fx-border-width: 3px;         /* thickness */
-    -fx-padding: 5;                /* optional inner padding */
+    -fx-border-color: yellow;     /* border color */
+    -fx-border-width: 10px;         /* thickness */
+    -fx-padding: 0;                /* optional inner padding */
+    -fx-border-radius: 5;
     -fx-spacing: 0;                /* no extra spacing */
 }
 
@@ -140,12 +131,11 @@
 
 .control-panel {
     -fx-padding: 0;
-    -fx-background-color: #dcf6fc;
-    -fx-border-color: #bbbbbb;
-    -fx-border-width: 2px 0 2px 2px;
-    -fx-alignment: top-center;
+    -fx-background-color: white;
+    -fx-border-color: yellow;
+    -fx-border-width: 0px 0 0px 2px;
+    -fx-alignment: center;
     -fx-spacing: 0;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 6, 0.3, 2, 2);
 
     -fx-min-width: 180px;
     -fx-pref-width: 180px;
