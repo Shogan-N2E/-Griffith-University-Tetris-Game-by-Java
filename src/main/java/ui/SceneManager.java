@@ -110,9 +110,16 @@ public class SceneManager {
 
     public void showPlayScreen(GameConfig config) {
         int numPlayers = config.isExtendMode() ? 2 : 1;
+
         String[] playerTypes = new String[numPlayers];
         playerTypes[0] = config.getPlayerOneType();
-        if (numPlayers == 2) playerTypes[1] = config.getPlayerTwoType();
+
+        if (numPlayers == 2) {
+            playerTypes[1] = config.getPlayerTwoType();
+            if (playerTypes[1] == null || playerTypes[1].isBlank()) {
+                playerTypes[1] = "Human";
+            }
+        }
 
         ScoreManager sm = this.scoreManager;
         GameBoard[] boards = new GameBoard[numPlayers];

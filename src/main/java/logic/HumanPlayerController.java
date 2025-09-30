@@ -17,23 +17,25 @@ public class HumanPlayerController extends PlayerController {
     public void handleKeyPress(KeyEvent event) {
         if (event.isConsumed()) return;
 
+        boolean handled = false;
+
         // Player 0 keys
         if (playerIndex == 0) {
             switch (event.getCode()) {
-                case A -> game.moveTetrominoLeft(0);
-                case D -> game.moveTetrominoRight(0);
-                case W -> game.rotateTetromino(0);
-                case SPACE -> game.moveTetrominoDown(0);
+                case A -> { game.moveTetrominoLeft(0); handled = true; }
+                case D -> { game.moveTetrominoRight(0); handled = true; }
+                case W -> { game.rotateTetromino(0); handled = true; }
+                case SPACE -> { game.moveTetrominoDown(0); handled = true; }
             }
         }
 
         // Player 1 keys if extended mode
         if (playerIndex == 1 && GameConfig.getInstance().isExtendMode()) {
             switch (event.getCode()) {
-                case LEFT -> game.moveTetrominoLeft(1);
-                case RIGHT -> game.moveTetrominoRight(1);
-                case UP -> game.rotateTetromino(1);
-                case DOWN -> game.moveTetrominoDown(1);
+                case LEFT -> { game.moveTetrominoLeft(1); handled = true; }
+                case RIGHT -> { game.moveTetrominoRight(1); handled = true; }
+                case UP -> { game.rotateTetromino(1); handled = true; }
+                case DOWN -> { game.moveTetrominoDown(1); handled = true; }
             }
         }
 
@@ -44,18 +46,19 @@ public class HumanPlayerController extends PlayerController {
                 game.togglePause(playerIndex);
                 if (gameBoard.getPauseOverlay() != null)
                     gameBoard.getPauseOverlay().setVisible(game.isPaused(playerIndex));
+                handled = true;
             }
             case M -> {
                 audio.toggleMusic();
-                // gameBoard.updateAudioStatusLabel();
+                handled = true;
             }
             case S -> {
                 audio.toggleSound();
-                // gameBoard.updateAudioStatusLabel();
+                handled = true;
             }
         }
 
-        event.consume();
+        if (handled) event.consume();
     }
 
     @Override
