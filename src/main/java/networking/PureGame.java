@@ -15,6 +15,14 @@ public class PureGame {
 
     public PureGame() {}
 
+    public PureGame(int width, int height) {
+        this.width = width;
+        this.height = height;
+        this.cells = new int[height][width];
+        this.currentShape = null;
+        this.nextShape = null;
+    }
+
     public PureGame(int width, int height, int[][] cells, int[][] currentShape, int[][] nextShape) {
         this.width = width;
         this.height = height;

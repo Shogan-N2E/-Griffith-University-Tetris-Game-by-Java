@@ -6,6 +6,7 @@ import javafx.scene.control.Label;
 import javafx.stage.Stage;
 import javafx.scene.layout.Pane;
 import javafx.scene.Node;
+import logic.Score;
 import logic.ScoreManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,7 +67,8 @@ class HighScoreScreenTest {
 
     @Test
     void testClearHighScores() {
-        scoreManager.submitHighScore(0, "Player1", "Config1");
+        Score.ScoreConfig config = new Score.ScoreConfig(10, 20, 1, 0, 0);
+        scoreManager.submitHighScore(0, "Player1", config);
         assertFalse(scoreManager.getHighScores().isEmpty(), "High scores should contain at least one entry before clear");
 
         scoreManager.clearHighScores();
@@ -90,10 +92,11 @@ class HighScoreScreenTest {
 
     @Test
     void testTopScoresDisplay() throws InterruptedException {
+        Score.ScoreConfig config = new Score.ScoreConfig(10, 20, 1, 0, 0);
         scoreManager.addScore(0, 150);
 
         Platform.runLater(() -> {
-            scoreManager.submitHighScore(0, "Tester", "ConfigX");
+            scoreManager.submitHighScore(0, "Tester", config);
 
             // Attach HighScoreScreen to a Scene and Stage
             Stage stage = new Stage();

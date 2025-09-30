@@ -5,6 +5,7 @@ import javafx.scene.Scene;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import logic.ScoreManager;
+import logic.Score.ScoreConfig;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,7 +44,8 @@ class ScoreDisplayTest {
         // Create Stage and ScoreDisplay on JavaFX thread
         Platform.runLater(() -> {
             stage = new Stage();
-            scoreDisplay = new ScoreDisplay(scoreManager, 0, stage, "configObj");
+            ScoreConfig config = new ScoreConfig(10, 20, 1, 0, 0);
+            scoreDisplay = new ScoreDisplay(scoreManager, 0, stage, config);
 
             Scene scene = new Scene(scoreDisplay);
             stage.setScene(scene);
