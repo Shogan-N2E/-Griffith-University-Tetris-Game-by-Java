@@ -28,8 +28,11 @@ public class ConfigurationScreen {
     private ToggleButton extendModeToggle;
 
     private final AudioManager audio = AudioManager.getInstance();
+    private final SceneManager sceneManager;  // <-- instance-based SceneManager
 
-    public ConfigurationScreen(Runnable onBack) {
+    public ConfigurationScreen(SceneManager sceneManager) {
+        this.sceneManager = sceneManager;  // store reference to SceneManager
+
         // Load initial values from GameConfig
         GameConfig config = GameConfig.getInstance();
         fieldWidth = config.getFieldWidth();
@@ -104,7 +107,9 @@ public class ConfigurationScreen {
         // Back button
         Button backBtn = new Button("Back");
         backBtn.getStyleClass().add("back-button");
+
         backBtn.setOnAction(e -> {
+            // Save settings to GameConfig
             GameConfig cfg = GameConfig.getInstance();
             // Persist the current user settings
             cfg.setFieldWidth(fieldWidth);
@@ -117,7 +122,24 @@ public class ConfigurationScreen {
             if (extendMode) {
                 cfg.setPlayerTwoType(playerTwoType);
             }
-            SceneManager.showMainScreen();
+
+            // --- Update ControlPanel fields immediately for player 0 ---
+            GameBoard player0Board = sceneManager.getGameBoard(0); // new method to retrieve board
+            if (player0Board != null) {
+                player0Board.getControlPanel().setInitialLevel(cfg.getInitialLevel());
+                player0Board.getControlPanel().setPlayerType(cfg.getPlayerOneType());
+            }
+
+            // --- Optionally, update Player 1 ControlPanel if extend mode ---
+            if (extendMode) {
+                GameBoard player1Board = sceneManager.getGameBoard(1);
+                if (player1Board != null) {
+                    player1Board.getControlPanel().setPlayerType(cfg.getPlayerTwoType());
+                }
+            }
+
+            // Switch back to MainScreen using instance method
+            sceneManager.showMainScreen();
         });
 
         // Content box (all config items except Back)

@@ -4,19 +4,22 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.property.IntegerProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
-
-import javafx.scene.layout.*;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
+import config.GameConfig;
+import logic.ScoreManager;
 
 /**
- * ControlPanel displays game information on the right side of the game board.
- * Shows the next tetromino preview (placeholder), current score, and current level.
+ * ControlPanel displays game info (score, level, next tetromino, etc.)
+ * for each player. Compatible with refactored 2-player SceneManager.
  */
 public class ControlPanel extends VBox {
 
+    private final int playerIndex;
     private Text playerTypeText;
     private Text initialLevelText;
     private Text currentLevelText;
@@ -24,30 +27,28 @@ public class ControlPanel extends VBox {
     private Text scoreText;
     private Text speedText;
     private Text nextBlockText;
-    private Group nextBlockGroup; // replaces nextBlockPlaceholder
+    private Group nextBlockGroup;
 
-    // New for pause message
     private StackPane messageOverlay;
     private Text messageText;
 
-    public ControlPanel() {
-        this("Player1"); // Default to Player1
-    }
-
-    public ControlPanel(String playerName) {
+    public ControlPanel(int playerIndex) {
+        this.playerIndex = playerIndex;
         getStyleClass().add("control-panel");
         setAlignment(Pos.TOP_CENTER);
         setSpacing(15);
 
-        // Player info section
-        Text playerInfoTitle = createStyledText("Game Info: (" + playerName + ")", "player-info-title");
+        GameConfig config = GameConfig.getInstance();
+        int initialLevelValue = config.getInitialLevel();
+        String playerType = (playerIndex == 0) ? config.getPlayerOneType() : config.getPlayerTwoType();
 
-        playerTypeText = createStyledText("Player Type: Human", "player-info-text");
-        initialLevelText = createStyledText("Initial Level: 1", "player-info-text");
-        currentLevelText = createStyledText("Current Level: 1", "player-info-text");
+        // Player info section
+        Text playerInfoTitle = createStyledText("Game Info (Player " + (playerIndex + 1) + ")", "player-info-title");
+        playerTypeText = createStyledText("Player Type: " + playerType, "player-info-text");
+        initialLevelText = createStyledText("Initial Level: " + initialLevelValue, "player-info-text");
+        currentLevelText = createStyledText("Current Level: " + initialLevelValue, "player-info-text");
         lineClearedText = createStyledText("Line Cleared: 0", "player-info-text");
 
-        // --- put player info directly on controlPanel to avoid resizing issue ---
         getChildren().addAll(playerInfoTitle, playerTypeText, initialLevelText, currentLevelText, lineClearedText);
 
         // Score section
@@ -58,25 +59,20 @@ public class ControlPanel extends VBox {
         speedText = createStyledText("Speed: 0 ms/drop", "player-info-text");
         getChildren().add(speedText);
 
-        // Next tetromino section
+        // Next tetromino preview
         nextBlockText = createStyledText("Next Tetromino:", "next-block-text");
-        getChildren().add(nextBlockText);
-
-        // Direct Group for Tetromino preview (no placeholder)
         nextBlockGroup = new Group();
-        getChildren().add(nextBlockGroup);
+        getChildren().addAll(nextBlockText, nextBlockGroup);
 
-       // Message overlay
+        // Pause message overlay
         messageOverlay = new StackPane();
-        messageOverlay.setPickOnBounds(false); // allows clicks to pass through
-        messageOverlay.setVisible(false);      // hidden by default
+        messageOverlay.setPickOnBounds(false);
+        messageOverlay.setVisible(false);
         messageOverlay.setMouseTransparent(true);
 
         messageText = createStyledText("", "paused-message");
         messageText.setTextAlignment(TextAlignment.CENTER);
         messageOverlay.getChildren().add(messageText);
-
-        // Overlay must be added last so it appears on top
         getChildren().add(messageOverlay);
     }
 
@@ -86,13 +82,11 @@ public class ControlPanel extends VBox {
         return text;
     }
 
-    //** Updates the next tetromino preview with real shape */
+    /** Update next tetromino preview */
     public void setNextBlock(Rectangle[] blocks, int[][] positions) {
         nextBlockGroup.getChildren().clear();
-
         if (blocks == null || positions == null || blocks.length == 0) return;
 
-        // Compute bounding box
         double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
         double maxX = Double.MIN_VALUE, maxY = Double.MIN_VALUE;
         for (int[] pos : positions) {
@@ -104,12 +98,8 @@ public class ControlPanel extends VBox {
 
         double tetWidth = maxX - minX + 1;
         double tetHeight = maxY - minY + 1;
-
-        // Decide maximum size for preview
-        double maxSize = 50; // you can adjust as needed
+        double maxSize = 50;
         double cellSize = maxSize / Math.max(tetWidth, tetHeight);
-
-        // Center offsets
         double offsetX = (maxSize - tetWidth * cellSize) / 2 - minX * cellSize;
         double offsetY = (maxSize - tetHeight * cellSize) / 2 - minY * cellSize;
 
@@ -125,64 +115,48 @@ public class ControlPanel extends VBox {
         }
     }
 
-    /** Updates the game score */
+    // --- Score, level, lines ---
     public void setScore(int score) {
         scoreText.setText("Score: " + score);
-        scoreText.getStyleClass().add("score-text");
     }
 
-    /** Updates the current level */
     public void setLevel(int level) {
         currentLevelText.setText("Current Level: " + level);
     }
 
-    /** Updates the initial level */
     public void setInitialLevel(int level) {
         initialLevelText.setText("Initial Level: " + level);
     }
 
-    /** Updates the current drop speed */
-    public void setSpeed(double msPerDrop) {
-        speedText.setText("Speed: " + String.format("%.0f", msPerDrop) + " ms/drop");
-    }
-
-    /** Updates the player type */
     public void setPlayerType(String type) {
         playerTypeText.setText("Player Type: " + type);
     }
 
-    /** Updates the line cleared count */
     public void setLineCleared(int count) {
         lineClearedText.setText("Line Cleared: " + count);
     }
 
-    /** Show floating pause message */
+    public void setSpeed(double msPerDrop) {
+        speedText.setText("Speed: " + String.format("%.0f", msPerDrop) + " ms/drop");
+    }
+
     public void showMessage(String message) {
         messageText.setText(message);
         messageOverlay.setVisible(true);
     }
 
-    /** Clear the floating pause message */
     public void clearMessage() {
         messageText.setText("");
         messageOverlay.setVisible(false);
     }
 
-    /* -------------------------
-     * Binding helpers (for live updates)
-     * ------------------------- */
-    public void bindScore(IntegerProperty scoreProp) {
-        if (scoreProp == null) return;
-        scoreText.textProperty().bind(Bindings.concat("Score: ", scoreProp.asString()));
-    }
-
-    public void bindLevel(IntegerProperty levelProp) {
-        if (levelProp == null) return;
-        currentLevelText.textProperty().bind(Bindings.concat("Current Level: ", levelProp.asString()));
-    }
-
-    public void bindLinesCleared(IntegerProperty linesProp) {
-        if (linesProp == null) return;
-        lineClearedText.textProperty().bind(Bindings.concat("Line Cleared: ", linesProp.asString()));
+    // --- Bindings to ScoreManager ---
+    public void bindScoreManager(ScoreManager scoreManager, int playerIndex) {
+        if (scoreManager == null) return;
+        // Bind individual properties
+        scoreText.textProperty().bind(Bindings.concat("Score: ", scoreManager.scoreProperty(playerIndex).asString()));
+        currentLevelText.textProperty().bind(Bindings.concat("Current Level: ", scoreManager.levelProperty(playerIndex).asString()));
+        lineClearedText.textProperty().bind(Bindings.concat("Line Cleared: ", scoreManager.linesClearedProperty(playerIndex).asString()));
+        setInitialLevel(scoreManager.getInitialLevel(playerIndex));
     }
 }
