@@ -54,7 +54,7 @@ public class AudioManager {
     }
 
     /** --- Play SFX --- */
-    public void playMove() { playClip(moveSound); }
+    public void playRotate() { playClip(moveSound); }
     public void playLineClear() { playClip(lineClearSound); }
     public void playGameOver() { playClip(gameOverSound); }
     public void playLevelComplete() { playClip(levelCompleteSound); }
@@ -71,8 +71,12 @@ public class AudioManager {
     public void setMusic(boolean on) {
         musicOn = on;
         if (backgroundMusic == null) return;
-        if (on) backgroundMusic.play();
-        else backgroundMusic.stop();
+
+        if (musicOn) {
+            backgroundMusic.play();   // start/resume music
+        } else {
+            backgroundMusic.stop();   // pause music
+        }
     }
 
     public void setSound(boolean on) { soundOn = on; }

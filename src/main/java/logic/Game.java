@@ -140,7 +140,7 @@ public class Game {
         }
 
         audio.setSound(config.isSoundOn());
-        audio.setMusic(config.isMusicOn());
+        if (config.isMusicOn()) audio.setMusic(true);
        // for (GameBoard gb : gameBoards) gb.updateAudioStatusLabel();
     }
 
@@ -264,7 +264,10 @@ public class Game {
             }
         }
 
-        if (canRotate) activePieces[playerIndex].rotate();
+        if (canRotate) {
+            activePieces[playerIndex].rotate();
+            if (audio.isSoundOn()) audio.playRotate();
+        }
         gameBoards[playerIndex].drawTetromino(activePieces[playerIndex], pieceRows[playerIndex], pieceCols[playerIndex]);
     }
 
@@ -320,6 +323,7 @@ public class Game {
         }
 
         activePieces[playerIndex] = null;
+        if (audio.isSoundOn()) audio.playPiecePlaced();
         clearFullLines(playerIndex);
         spawnPieceFromNext(playerIndex);
     }
@@ -350,11 +354,13 @@ public class Game {
         final int finalClearedCount = clearedCount;
 
         if (clearedCount > 0) {
+            if (audio.isSoundOn()) audio.playLineClear();
             gameBoards[playerIndex].flashClearedLines(clearedRows, clearedCount, () -> {
                 scoreManager.addClearedLines(playerIndex, finalClearedCount);
                 gameBoards[playerIndex].setBoard(boolBoard);
                 updateSpeed(playerIndex);
             });
+
         } else {
             gameBoards[playerIndex].setBoard(boolBoard);
         }
