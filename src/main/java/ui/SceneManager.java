@@ -207,6 +207,18 @@ public class SceneManager {
             if (b != null) b.setGameWithControls(game);
         }
 
+        // --- Start the game ---
+        game.start();
+
+        // --- Hook global key input (NEW) ---
+        scene.addEventHandler(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            for (GameBoard b : boards) {
+                if (b != null) b.forwardKeyPress(e);
+            }
+        });
+
+        primaryStage.show();
+
         // --- Adjust window after layout ---
         Platform.runLater(() -> adjustWindowSize(game, boards, rootContainer));
 
