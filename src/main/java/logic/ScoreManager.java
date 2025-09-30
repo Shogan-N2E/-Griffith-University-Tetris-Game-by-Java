@@ -8,39 +8,51 @@ import javafx.beans.property.SimpleIntegerProperty;
 
 import java.io.*;
 import java.lang.reflect.Type;
-import java.nio.file.Files;
-import java.nio.file.Paths;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
+import config.GameConfig;
+
 public class ScoreManager {
+    private final int PLAYER_COUNT;
     private int[] score;
     private int[] initialLevel;
     private int[] totalLinesCleared;
 
-    private static final int PLAYER_COUNT = 1;
-
-    private final IntegerProperty[] scores = new IntegerProperty[PLAYER_COUNT];
-    private final IntegerProperty[] linesCleared = new IntegerProperty[PLAYER_COUNT];
-    private final IntegerProperty[] levels = new IntegerProperty[PLAYER_COUNT];
+    private final IntegerProperty[] scores;
+    private final IntegerProperty[] linesCleared;
+    private final IntegerProperty[] levels;
 
     private static List<Score> highScores = new ArrayList<>();
-    private static final String SCORE_FILE = "Score.json";
+    private static final Path SCORE_DIR = Paths.get(""); // empty string = current working dir = root
+
+    private static final Path SCORE_FILE = Path.of("Score.json");
+    private static final Path TMP_FILE = Path.of("Score.json.tmp");
+
 
     private Runnable onScoresUpdated;
 
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
-    public ScoreManager() {
+    public ScoreManager(int playerCount) {
+        this.PLAYER_COUNT = playerCount;
+
         score = new int[PLAYER_COUNT];
         initialLevel = new int[PLAYER_COUNT];
         totalLinesCleared = new int[PLAYER_COUNT];
 
+        scores = new IntegerProperty[PLAYER_COUNT];
+        linesCleared = new IntegerProperty[PLAYER_COUNT];
+        levels = new IntegerProperty[PLAYER_COUNT];
+
+        int startLevel = GameConfig.getInstance().getInitialLevel();
         for (int i = 0; i < PLAYER_COUNT; i++) {
             scores[i] = new SimpleIntegerProperty(0);
             linesCleared[i] = new SimpleIntegerProperty(0);
-            levels[i] = new SimpleIntegerProperty(0);
+            levels[i] = new SimpleIntegerProperty(startLevel);
+            initialLevel[i] = startLevel;
         }
 
         loadHighScores();
@@ -84,7 +96,10 @@ public class ScoreManager {
         totalLinesCleared[playerIndex] = 0;
         scores[playerIndex].set(0);
         linesCleared[playerIndex].set(0);
-        levels[playerIndex].set(initialLevel[playerIndex]);
+
+        int startLevel = GameConfig.getInstance().getInitialLevel();
+        initialLevel[playerIndex] = startLevel;
+        levels[playerIndex].set(startLevel);
     }
 
     // --- Getters ---
@@ -132,10 +147,7 @@ public class ScoreManager {
         }
 
         saveHighScores();
-
-        if (onScoresUpdated != null) {
-            onScoresUpdated.run();
-        }
+        notifyUpdate();
     }
 
     private void notifyUpdate() {
@@ -146,9 +158,9 @@ public class ScoreManager {
 
     // --- Persistence ---
     private void loadHighScores() {
-        if (!Files.exists(Paths.get(SCORE_FILE))) return;
+        if (!Files.exists(SCORE_FILE)) return;
 
-        try (Reader reader = new FileReader(SCORE_FILE)) {
+        try (Reader reader = Files.newBufferedReader(SCORE_FILE, StandardCharsets.UTF_8)) {
             Type type = new TypeToken<ScoreListWrapper>() {}.getType();
             ScoreListWrapper wrapper = gson.fromJson(reader, type);
             if (wrapper != null && wrapper.scores != null) {
@@ -160,11 +172,22 @@ public class ScoreManager {
     }
 
     private void saveHighScores() {
-        ScoreListWrapper wrapper = new ScoreListWrapper();
-        wrapper.scores = highScores;
+        try {
+            if (!Files.exists(SCORE_DIR)) {
+                Files.createDirectories(SCORE_DIR);
+            }
 
-        try (Writer writer = new FileWriter(SCORE_FILE)) {
-            gson.toJson(wrapper, writer);
+            ScoreListWrapper wrapper = new ScoreListWrapper();
+            wrapper.scores = highScores;
+
+            try (Writer writer = Files.newBufferedWriter(TMP_FILE, StandardCharsets.UTF_8)) {
+                gson.toJson(wrapper, writer);
+            }
+
+            Files.move(TMP_FILE, SCORE_FILE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+
         } catch (IOException e) {
             System.err.println("Failed to save high scores: " + e.getMessage());
         }

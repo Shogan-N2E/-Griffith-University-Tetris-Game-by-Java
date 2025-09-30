@@ -12,11 +12,13 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.text.TextAlignment;
 
 public class ExitOverlay extends Pane {
+    private Runnable onExit;
+    private Runnable onCancel;
 
     private double dragOffsetX;
     private double dragOffsetY;
 
-    public ExitOverlay(Runnable onYes, Runnable onNo) {
+    public ExitOverlay() {
         setVisible(false);
 
         // Background dim layer
@@ -40,11 +42,11 @@ public class ExitOverlay extends Pane {
 
         Button yesBtn = new Button("Yes");
         yesBtn.getStyleClass().add("pause-yes-button");
-        yesBtn.setOnAction(e -> { if (onYes != null) onYes.run(); });
+        yesBtn.setOnAction(e -> { if (onExit != null) onExit.run(); });
 
         Button noBtn = new Button("No");
         noBtn.getStyleClass().add("pause-no-button");
-        noBtn.setOnAction(e -> { if (onNo != null) onNo.run(); });
+        noBtn.setOnAction(e -> { if (onCancel != null) onCancel.run(); });
 
         HBox buttonBox = new HBox(20, yesBtn, noBtn);
         buttonBox.setAlignment(Pos.CENTER);
@@ -73,4 +75,7 @@ public class ExitOverlay extends Pane {
         dialogContent.setLayoutX(50);
         dialogContent.setLayoutY(150);
     }
+
+    public void setOnExit(Runnable onExit) { this.onExit = onExit; }
+    public void setOnCancel(Runnable onCancel) { this.onCancel = onCancel; }
 }

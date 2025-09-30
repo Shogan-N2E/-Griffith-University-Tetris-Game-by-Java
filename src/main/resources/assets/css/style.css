@@ -92,19 +92,35 @@
 }
 
 /* --- GameBoard --- */
+/* Play screen background */
+#play-background {
+    -fx-background-image: url("/assets/images/playBackground.jpeg");
+    -fx-background-size: cover;        /* scale to cover entire pane */
+    -fx-background-position: center;   /* center the image */
+    -fx-background-repeat: no-repeat;  /* no tiling */
+    -fx-background-color: transparent; /* fallback transparent */
+}
 .gameboard-root {
     -fx-alignment: center;
-    -fx-spacing: 15;
-    -fx-padding: 10;
+    -fx-spacing: 0;
+    -fx-padding: 0;
 }
 
 .game-canvas-wrapper {
     -fx-background-color: pink;
-    -fx-padding: 5;
+    -fx-padding: 0;
 }
 
 .game-canvas {
     -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 5, 0, 0, 1);
+}
+
+.player-frame {
+    -fx-border-color: yellow;     /* border color */
+    -fx-border-width: 10px;         /* thickness */
+    -fx-padding: 0;                /* optional inner padding */
+    -fx-border-radius: 5;
+    -fx-spacing: 0;                /* no extra spacing */
 }
 
 /* --- Control Panel --- */
@@ -114,15 +130,14 @@
 }
 
 .control-panel {
-    -fx-padding: 12;
-    -fx-background-color: #dcf6fc;
-    -fx-border-color: #bbbbbb;
-    -fx-border-width: 2px 0 2px 2px;
-    -fx-alignment: top-center;
-    -fx-spacing: 18;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 6, 0.3, 2, 2);
+    -fx-padding: 0;
+    -fx-background-color: white;
+    -fx-border-color: yellow;
+    -fx-border-width: 0px 0 0px 2px;
+    -fx-alignment: center;
+    -fx-spacing: 0;
 
-    -fx-min-width: 160px;
+    -fx-min-width: 180px;
     -fx-pref-width: 180px;
     -fx-max-width: 200px;
 }
