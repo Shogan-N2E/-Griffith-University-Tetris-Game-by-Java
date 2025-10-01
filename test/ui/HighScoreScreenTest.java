@@ -3,13 +3,15 @@ package ui;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.stage.Stage;
 import javafx.scene.layout.Pane;
-import javafx.scene.Node;
+import javafx.stage.Stage;
+import logic.Score;
 import logic.ScoreManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.concurrent.CountDownLatch;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -18,23 +20,14 @@ class HighScoreScreenTest {
     private ScoreManager scoreManager;
     private HighScoreScreen highScoreScreen;
 
-    private boolean containsNodeWithStyle(Pane parent, String styleClass) {
-        for (Node node : parent.getChildren()) {
-            if (node.getStyleClass().contains(styleClass)) {
-                return true;
-            }
-            if (node instanceof Pane) {
-                if (containsNodeWithStyle((Pane) node, styleClass)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
+    private static final Score.ScoreConfig dummyConfig = new Score.ScoreConfig(
+            10, 20, 1, 0, 0 // fieldWidth, fieldHeight, initLevel, playerType, extra
+    );
 
+    /** Helper to wait for JavaFX events to finish */
     public static void waitForFxEvents() {
         try {
-            final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+            final CountDownLatch latch = new CountDownLatch(1);
             Platform.runLater(latch::countDown);
             latch.await();
         } catch (InterruptedException e) {
@@ -44,7 +37,6 @@ class HighScoreScreenTest {
 
     @BeforeAll
     static void initToolkit() {
-        // Start JavaFX runtime (only once)
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException e) {
@@ -54,8 +46,18 @@ class HighScoreScreenTest {
 
     @BeforeEach
     void setUp() {
-        scoreManager = new ScoreManager();
-        highScoreScreen = new HighScoreScreen(scoreManager, () -> {});
+        scoreManager = new ScoreManager(1); // single-player
+
+        Platform.runLater(() -> highScoreScreen = new HighScoreScreen(scoreManager, () -> {}));
+        waitForFxEvents();
+    }
+
+    private boolean containsNodeWithStyle(Pane parent, String styleClass) {
+        for (var node : parent.getChildren()) {
+            if (node.getStyleClass().contains(styleClass)) return true;
+            if (node instanceof Pane && containsNodeWithStyle((Pane) node, styleClass)) return true;
+        }
+        return false;
     }
 
     @Test
@@ -66,10 +68,12 @@ class HighScoreScreenTest {
 
     @Test
     void testClearHighScores() {
-        scoreManager.submitHighScore(0, "Player1", "Config1");
+        scoreManager.submitHighScore(0, "Player1", dummyConfig);
         assertFalse(scoreManager.getHighScores().isEmpty(), "High scores should contain at least one entry before clear");
 
+        Platform.runLater(() -> highScoreScreen.getRoot()); // ensure FX thread
         scoreManager.clearHighScores();
+        waitForFxEvents();
 
         assertTrue(scoreManager.getHighScores().isEmpty(), "High scores should be empty after clear");
     }
@@ -90,28 +94,27 @@ class HighScoreScreenTest {
 
     @Test
     void testTopScoresDisplay() throws InterruptedException {
-        scoreManager.addScore(0, 150);
-
         Platform.runLater(() -> {
-            scoreManager.submitHighScore(0, "Tester", "ConfigX");
-
-            // Attach HighScoreScreen to a Scene and Stage
             Stage stage = new Stage();
             Scene scene = new Scene(highScoreScreen.getRoot());
             stage.setScene(scene);
             stage.show();
 
-            // Update UI
+            // Submit score on FX thread
+            scoreManager.addScore(0, 150);
+            scoreManager.submitHighScore(0, "Tester", dummyConfig);
+
+            // Refresh the UI
             highScoreScreen.loadScores();
             highScoreScreen.refreshScores();
         });
 
-        waitForFxEvents(); // wait until UI nodes are added
+        // Wait for all JavaFX events to finish
+        waitForFxEvents();
 
-        // Lookup labels
         boolean found = highScoreScreen.getRoot().lookupAll(".high-score-label").stream()
-                .filter(node -> node instanceof Label)
-                .map(node -> ((Label) node).getText())
+                .filter(n -> n instanceof Label)
+                .map(n -> ((Label) n).getText())
                 .anyMatch(text -> text.equals("Tester") || text.equals("150"));
 
         assertTrue(found, "High score row should be displayed in the UI after submitting a score");

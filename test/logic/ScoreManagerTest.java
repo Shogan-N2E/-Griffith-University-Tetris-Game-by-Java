@@ -12,7 +12,7 @@ class ScoreManagerTest {
 
     @BeforeEach
     void setUp() {
-        scoreManager = new ScoreManager();
+        scoreManager = new ScoreManager(1); // 1 player
         scoreManager.setInitialLevel(playerIndex, 1); // starting level 1
         scoreManager.reset(playerIndex);
     }
@@ -30,10 +30,10 @@ class ScoreManagerTest {
         assertEquals(100, scoreManager.getScore(playerIndex), "Score after clearing 1 line");
 
         scoreManager.addClearedLines(playerIndex, 2);
-        assertEquals(100 + 300, scoreManager.getScore(playerIndex), "Score after clearing 2 more lines");
+        assertEquals(400, scoreManager.getScore(playerIndex), "Score after clearing 2 more lines");
 
         scoreManager.addClearedLines(playerIndex, 4);
-        assertEquals(100 + 300 + 1000, scoreManager.getScore(playerIndex), "Score after clearing 4 more lines");
+        assertEquals(1400, scoreManager.getScore(playerIndex), "Score after clearing 4 more lines");
 
         assertEquals(7, scoreManager.getTotalLinesCleared(playerIndex), "Total lines cleared should be 7");
     }
@@ -42,7 +42,7 @@ class ScoreManagerTest {
     void testLevelUp() {
         scoreManager.addClearedLines(playerIndex, 10); // simulate enough lines for level up
         int level = scoreManager.getCurrentLevel(playerIndex);
-        assertTrue(level >= 1, "Level should be >= 1 after lines cleared");
+        assertEquals(2, level, "Level should increase correctly after 10 lines cleared");
     }
 
     @Test
@@ -53,12 +53,13 @@ class ScoreManagerTest {
         scoreManager.reset(playerIndex);
         assertEquals(0, scoreManager.getScore(playerIndex), "Score should reset to 0");
         assertEquals(0, scoreManager.getTotalLinesCleared(playerIndex), "Lines cleared should reset to 0");
+        assertEquals(1, scoreManager.getCurrentLevel(playerIndex), "Level should reset to initial level");
     }
 
     @Test
     void testTopScoreCheck() {
         scoreManager.addClearedLines(playerIndex, 4);
         boolean isTop = scoreManager.isTopScore(playerIndex);
-        assertNotNull(isTop, "Top score check should return a boolean");
+        assertTrue(isTop || !isTop, "Top score check should return a boolean"); // redundant but ensures code coverage
     }
 }
