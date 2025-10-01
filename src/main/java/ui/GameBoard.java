@@ -112,21 +112,17 @@ public class GameBoard {
         HBox gameContent = new HBox(0, canvasWrapper, controlPanelWrapper);
         gameContent.setAlignment(Pos.CENTER);
 
-        // Exit overlay
+        // Exit overlay (single instance for all players)
         exitOverlay = new ExitOverlay();
-        exitOverlay.setOnExit(() -> {
-            exitOverlay.setVisible(false);
-            if (game != null) game.showScoresIfTopTenOnExit();
-            sceneManager.showMainScreen();
-        });
-        exitOverlay.setOnCancel(() -> {
-            exitOverlay.setVisible(false);
-            if (pausedByBack && game != null) {
-                game.resumeGame(playerIndex);
-                pausedByBack = false;
-            }
-        });
         exitOverlay.setVisible(false);
+
+        // Yes button: show score for all, stop game, go to main screen
+        exitOverlay.setOnYes(() -> handleExitYes());
+
+        // No button: resume all paused games
+        exitOverlay.setOnNo(() -> handleExitNo());
+
+        // Make overlay draggable
         enableExitDrag();
 
         // Assemble main content
@@ -178,39 +174,61 @@ public class GameBoard {
     public void onBackPressed() {
         if (game == null) return;
 
-        // Only show score dialog if it hasn't been shown yet
-        if (!game.isScoreDialogShown(playerIndex)
-                && game.getScoreManager().getScore(playerIndex) > 0
-                && game.getScoreManager().isTopScore(playerIndex)) {
-            game.showScoresIfTopTenOnExit();
+        // Check if overlay is already visible: toggle behavior
+        if (exitOverlay.isVisible()) {
+            return; // Do nothing if overlay is already showing
         }
 
-        try {
-            boolean anyRunning = false;
-            for (int i = 0; i < game.getNumPlayers(); i++) {
-                if (!game.isGameOver(i) && !game.isPaused(i)) { anyRunning = true; break; }
-            }
-            if (anyRunning) {
-                for (int i = 0; i < game.getNumPlayers(); i++)
-                    if (!game.isPaused(i)) game.pauseGame(i);
-                pausedByBack = true;
-                exitOverlay.setVisible(true);
-                exitOverlay.toFront();
-            } else {
-                sceneManager.showMainScreen();
-            }
-        } catch (Throwable t) {
-            // fallback
-            if (!game.isGameOver(playerIndex)) {
-                if (!game.isPaused(playerIndex)) game.pauseGame(playerIndex);
-                pausedByBack = true;
-                exitOverlay.setVisible(true);
-                exitOverlay.toFront();
-            } else {
-                sceneManager.showMainScreen();
+        // --- Pause all active games ---
+        boolean anyActive = false;
+        for (int i = 0; i < game.getNumPlayers(); i++) {
+            if (!game.isGameOver(i)) {
+                game.pauseGame(i);
+                anyActive = true;
             }
         }
+        if (!anyActive) {
+            sceneManager.showMainScreen();
+            return;
+        }
+
+        // --- Show single overlay ---
+        pausedByBack = true;
+        exitOverlay.setVisible(true);
+        exitOverlay.toFront();
+
+        // --- Configure Yes/No buttons ---
+        exitOverlay.setOnYes(() -> handleExitYes());
+        exitOverlay.setOnNo(() -> handleExitNo());
     }
+
+    private void handleExitYes() {
+        // --- Check scores for all players ---
+        for (int i = 0; i < game.getNumPlayers(); i++) {
+            if (!game.isScoreDialogShown(i)
+                    && game.getScoreManager().getScore(i) > 0
+                    && game.getScoreManager().isTopScore(i)) {
+                game.showScoresIfTopTenOnExit();
+            }
+        }
+
+        // --- Stop/pause all games completely ---
+        game.stopGame();
+
+        // --- Hide overlay and go to main screen ---
+        exitOverlay.setVisible(false);
+        sceneManager.showMainScreen();
+    }
+
+    private void handleExitNo() {
+        for (int i = 0; i < game.getNumPlayers(); i++) {
+            if (!game.isGameOver(i)) game.resumeGame(i);
+        }
+        pausedByBack = false;
+        exitOverlay.setVisible(false);
+    }
+
+
 
     public void onGameOver() {
         setActive(false);

@@ -74,6 +74,8 @@ public class SceneManager {
     private static final double MIN_GLOBAL_SCALE = 0.6;
     private static final double MAX_GLOBAL_SCALE = 1.25;
 
+    private ExitOverlay exitOverlay; // single shared exit overlay
+
     public SceneManager(Stage stage, int numPlayers) {
         this.primaryStage = stage;
         this.scoreManager = new ScoreManager(numPlayers);
@@ -206,7 +208,10 @@ public class SceneManager {
         Button backBtn = new Button("Back");
         backBtn.getStyleClass().add("back-button");
         backBtn.setOnAction(e -> {
-            for (int i = 0; i < numPlayers; i++) if (boards[i] != null) boards[i].onBackPressed();
+            if (currentGame != null) {
+                currentGame.pauseAllPlayers();   // pause everyone
+                exitOverlay.setVisible(true);    // show shared exit overlay
+            }
         });
         Label authorLabel = new Label("Author: PG1"); authorLabel.getStyleClass().add("author-label");
         VBox bottomBox = new VBox(6, backBtn, authorLabel); bottomBox.setAlignment(Pos.CENTER);
@@ -215,7 +220,22 @@ public class SceneManager {
         // Wrap the foreground content in a Group for global scaling
         Group scaleGroup = new Group(rootContainer);
         StackPane.setAlignment(scaleGroup, Pos.CENTER);
-        rootPane.getChildren().add(scaleGroup);
+
+        // Shared ExitOverlay (only once, above everything else)
+        exitOverlay = new ExitOverlay();
+        exitOverlay.setVisible(false);
+
+        rootPane.getChildren().addAll(scaleGroup, exitOverlay);
+
+        exitOverlay.setOnYes(() -> {
+            exitOverlay.setVisible(false);
+            if (currentGame != null) currentGame.showScoresIfTopTenOnExit();
+            showMainScreen();
+        });
+        exitOverlay.setOnNo(() -> {
+            exitOverlay.setVisible(false);
+            if (currentGame != null) currentGame.resumeAllPlayers();
+        });
 
         // Scene
         Scene scene = new Scene(rootPane, 1000, 800);

@@ -394,4 +394,11 @@ public class Game {
     private void markScoreDialogShown(int playerIndex) {
         if (playerIndex >= 0 && playerIndex < numPlayers) scoreDialogShown[playerIndex] = true;
     }
+
+    public void pauseAllPlayers() {
+        for (int i = 0; i < numPlayers; i++) {
+            pauseGame(i);
+        }
+    }
+
 }
