@@ -1,0 +1,48 @@
+{
+  "scores": [
+    {
+      "name": "leia",
+      "score": 100,
+      "config": {
+        "fieldWidth": 5,
+        "fieldHeight": 15,
+        "initLevel": 3,
+        "playerType": 1,
+        "playMode": 0
+      }
+    },
+    {
+      "name": "1",
+      "score": 100,
+      "config": {
+        "fieldWidth": 5,
+        "fieldHeight": 15,
+        "initLevel": 3,
+        "playerType": 1,
+        "playMode": 1
+      }
+    },
+    {
+      "name": "leia",
+      "score": 0,
+      "config": {
+        "fieldWidth": 5,
+        "fieldHeight": 15,
+        "initLevel": 3,
+        "playerType": 1,
+        "playMode": 0
+      }
+    },
+    {
+      "name": "2",
+      "score": 0,
+      "config": {
+        "fieldWidth": 5,
+        "fieldHeight": 15,
+        "initLevel": 3,
+        "playerType": 0,
+        "playMode": 1
+      }
+    }
+  ]
+}
