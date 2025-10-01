@@ -1,86 +1,122 @@
 package ui;
 
+import config.GameConfig;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.geometry.Bounds;
+import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.Group;
+import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+
 import logic.Game;
 import logic.ScoreManager;
+import audio.AudioManager;
 
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * Manages scene transitions for the Tetris application.
- * Handles navigation between Splash, Main, Play, Config, and High Score screens.
- * Window scales dynamically for Play screen only; other screens stay at design size.
+ * SceneManager
+ * - Dynamic sizing: the window uses up to SCREEN_USAGE of the display; the foreground
+ *   content uses global auto-fit scaling so it never overflows or disappears.
+ * - Restores the design size when returning to the main menu.
  */
 public class SceneManager {
 
-    private static Stage primaryStage;
-    private static final ScoreManager scoreManager = new ScoreManager();
+    private final Stage primaryStage;
+    private final ScoreManager scoreManager;
+    private final Map<Integer, GameBoard> gameBoards = new HashMap<>();
+
+    private final AudioManager audio = AudioManager.getInstance();
 
     private static final double DESIGN_WIDTH = 1024;
     private static final double DESIGN_HEIGHT = 900;
+    private double currentAspectRatio = DESIGN_WIDTH / DESIGN_HEIGHT;
+    private boolean splashShown = false;
+    private boolean programmaticResizeInProgress = false;
 
-    // Aspect ratio we keep during manual resizes; updated only for Play screen
-    private static double currentAspectRatio = DESIGN_WIDTH / DESIGN_HEIGHT;
+    /** Max fraction of the screen that the scene content should occupy */
+    private static final double SCREEN_USAGE = 0.95;
 
-    private static boolean splashShown = false;
-    private static boolean programmaticResizeInProgress = false;
-
-    private static final double SCREEN_USAGE = 0.9;
+    /** Duration of the resize animation */
     private static final Duration RESIZE_ANIM = Duration.millis(160);
 
-    private static ControlPanel controlPanel;
+    /** Heuristics: estimated control panel width / other vertical space / horizontal padding, for cell-size math */
+    private static final double CONTROL_WIDTH_EST = 260;
+    private static final double OTHER_HEIGHT_EST = 170;
+    private static final double H_PADDING = 40;
 
-    // --- Add this getter ---
-    public static ControlPanel getControlPanel() {
-        return controlPanel;
+    /** Cell size bounds for the playfield (avoid extremes) */
+    private static final double MIN_CELL = 16;
+    private static final double MAX_CELL = 56;
+
+    /** Global auto-fit scaling bounds (avoid overly small or blurry/huge UI) */
+    private static final double MIN_GLOBAL_SCALE = 0.6;
+    private static final double MAX_GLOBAL_SCALE = 1.25;
+
+    public SceneManager(Stage stage, int numPlayers) {
+        this.primaryStage = stage;
+        this.scoreManager = new ScoreManager(numPlayers);
+        this.primaryStage.setResizable(true);
+        this.primaryStage.setTitle("Tetris Game");
+        installAspectLock(primaryStage);
     }
 
-    // Example: setter used when initializing main screen
-    public static void setControlPanel(ControlPanel panel) {
-        controlPanel = panel;
-    }
+    // ----------------------
+    // GameBoard management
+    // ----------------------
+    public void unregisterGameBoard(int playerIndex) { gameBoards.remove(playerIndex); }
+    public GameBoard getGameBoard(int playerIndex) { return gameBoards.get(playerIndex); }
+    public ScoreManager getScoreManager() { return scoreManager; }
 
-    // === Public API ==========================================================
-
-    public static void init(Stage stage) {
-        primaryStage = stage;
-        primaryStage.setResizable(true);
-        primaryStage.setTitle("Tetris Game");
-
+    // ----------------------
+    // Initialization
+    // ----------------------
+    public void init() {
         if (!splashShown) {
             splashShown = true;
             showSplashScreen();
         } else {
             showMainScreen();
         }
-
         primaryStage.show();
-
-        installAspectLock(primaryStage); // Only affects Play screen when resizing
-        requestResizeToDesign(); // Default design size
-    }
-
-    public static void showSplashScreen() {
-        SplashScreen splash = new SplashScreen(primaryStage, SceneManager::showMainScreen);
-        primaryStage.setScene(splash.getScene());
         requestResizeToDesign();
     }
 
-    public static void showMainScreen() {
+    // ----------------------
+    // Screen switching
+    // ----------------------
+    public void showSplashScreen() {
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
+        SplashScreen splash = new SplashScreen(primaryStage, this::showMainScreen);
+        primaryStage.setScene(splash.getScene());
+        primaryStage.setTitle("Tetris - Splash");
+        requestResizeToDesign();
+    }
+
+    public void showMainScreen() {
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
         MainScreen start = new MainScreen(
-                SceneManager::showPlayScreen,
-                SceneManager::showConfigurationScreen,
-                SceneManager::showHighScoreScreen,
+                () -> showPlayScreen(GameConfig.getInstance()),
+                this::showConfigurationScreen,
+                this::showHighScoreScreen,
                 Platform::exit
         );
         Scene scene = new Scene(start.getRoot());
@@ -90,39 +126,136 @@ public class SceneManager {
         requestResizeToDesign();
     }
 
-    public static void showPlayScreen() {
-        GameBoard play = new GameBoard();
-        config.GameConfig gameConfig = config.GameConfig.getInstance();
-        Game game = new Game(play, gameConfig);
+    public void showPlayScreen(GameConfig config) {
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
 
-        play.setGameWithControls(game);
+        int numPlayers = config.isExtendMode() ? 2 : 1;
 
-        Scene scene = new Scene(play.getRoot());
+        String[] playerTypes = new String[numPlayers];
+        playerTypes[0] = config.getPlayerOneType();
+        if (numPlayers == 2) {
+            playerTypes[1] = (config.getPlayerTwoType() == null || config.getPlayerTwoType().isBlank())
+                    ? "Human" : config.getPlayerTwoType();
+        }
+
+        ScoreManager sm = this.scoreManager;
+        GameBoard[] boards = new GameBoard[numPlayers];
+        ControlPanel[] panels = new ControlPanel[numPlayers];
+
+        // ----- Root container: StackPane (background + foreground scale layer)
+        StackPane rootPane = new StackPane();
+
+        // Background
+        Pane background = new Pane();
+        background.setId("play-background");
+        rootPane.getChildren().add(background);
+
+        // Foreground: title/audio status + board(s) + bottom buttons
+        VBox rootContainer = new VBox(15);
+        rootContainer.setAlignment(Pos.TOP_CENTER);
+        rootContainer.getStyleClass().add("play-content");
+
+        // Top
+        Text playText = new Text("PLAY");
+        playText.getStyleClass().add("play-label");
+        playText.setFill(Color.web("#4CAF50"));
+        playText.setStroke(Color.WHITE);
+        playText.setStrokeWidth(2);
+
+        Label audioStatus = new Label();
+        audioStatus.getStyleClass().add("audio-status-label");
+        var audio = AudioManager.getInstance();
+        audioStatus.setText("Music: " + (audio.isMusicOn() ? "On" : "Off")
+                + "  Sound: " + (audio.isSoundOn() ? "On" : "Off"));
+        rootContainer.getChildren().addAll(playText, audioStatus);
+
+        // Middle: board area
+        HBox allPlayers;
+        if (numPlayers == 1) {
+            boards[0] = new GameBoard(0, sm, this);
+            panels[0] = boards[0].getControlPanel();
+            gameBoards.put(0, boards[0]);
+
+            VBox playerFrame = new VBox(boards[0].getRoot());
+            playerFrame.getStyleClass().add("player-frame");
+
+            allPlayers = new HBox(playerFrame);
+            allPlayers.setAlignment(Pos.CENTER);
+        } else {
+            boards[0] = new GameBoard(0, sm, this);
+            boards[1] = new GameBoard(1, sm, this);
+            panels[0] = boards[0].getControlPanel();
+            panels[1] = boards[1].getControlPanel();
+            gameBoards.put(0, boards[0]);
+            gameBoards.put(1, boards[1]);
+
+            VBox playerFrame1 = new VBox(boards[0].getRoot()); playerFrame1.getStyleClass().add("player-frame");
+            VBox playerFrame2 = new VBox(boards[1].getRoot()); playerFrame2.getStyleClass().add("player-frame");
+
+            allPlayers = new HBox(20, playerFrame1, playerFrame2);
+            allPlayers.setAlignment(Pos.CENTER);
+        }
+        rootContainer.getChildren().add(allPlayers);
+
+        // Bottom: Back + author
+        Button backBtn = new Button("Back");
+        backBtn.getStyleClass().add("back-button");
+        backBtn.setOnAction(e -> {
+            for (int i = 0; i < numPlayers; i++) if (boards[i] != null) boards[i].onBackPressed();
+        });
+        Label authorLabel = new Label("Author: PG1"); authorLabel.getStyleClass().add("author-label");
+        VBox bottomBox = new VBox(6, backBtn, authorLabel); bottomBox.setAlignment(Pos.CENTER);
+        rootContainer.getChildren().add(bottomBox);
+
+        // --- Key: wrap the foreground content in a Group for global scaling ---
+        Group scaleGroup = new Group(rootContainer);
+        StackPane.setAlignment(scaleGroup, Pos.CENTER);
+        rootPane.getChildren().add(scaleGroup);
+
+        // Scene
+        Scene scene = new Scene(rootPane, 1000, 800);
         applyStyles(scene);
-
-        scene.setOnKeyPressed(event -> play.forwardKeyPress(event));
-
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - Play");
+        primaryStage.show();
 
-        Platform.runLater(play::requestKeyFocus);
+        // Key binding
+        scene.addEventHandler(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            for (GameBoard b : boards) if (b != null) b.forwardKeyPress(e);
+        });
+
+        // Create Game
+        Game game = new Game(boards, panels, config, playerTypes);
+        for (GameBoard b : boards) if (b != null) b.setGameWithControls(game);
         game.start();
 
-        // Dynamic resizing only for Play screen
-        Platform.runLater(() -> requestResizeToMatch(play.getRoot()));
+        // 1) First, choose a suitable cell size based on available screen budget (can scale up/down)
+        Platform.runLater(() -> {
+            resizeBoardsByScreen(boards);
+            // 2) Then apply global auto-fit scaling so everything stays fully visible
+            setupAutoFit(rootPane, scaleGroup);
+        });
+
+        // Focus
+        if (boards.length > 0 && boards[0] != null) boards[0].requestKeyFocus();
+
+        if (audio.isMusicOn()) audio.startMusic();
+
     }
 
-    public static void showConfigurationScreen() {
-        ConfigurationScreen config = new ConfigurationScreen(SceneManager::showMainScreen);
+    public void showConfigurationScreen() {
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
+        ConfigurationScreen config = new ConfigurationScreen(this);
         Scene scene = new Scene(config.getRoot());
         applyStyles(scene);
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - Configuration");
-        requestResizeToDesign();
+        requestResizeToDesign(); // reset to design size on entering config; preview may override later
     }
 
-    public static void showHighScoreScreen() {
-        HighScoreScreen highScore = new HighScoreScreen(scoreManager, SceneManager::showMainScreen);
+    public void showHighScoreScreen() {
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
+        HighScoreScreen highScore = new HighScoreScreen(scoreManager, this::showMainScreen);
         Scene scene = new Scene(highScore.getRoot());
         applyStyles(scene);
         primaryStage.setScene(scene);
@@ -130,71 +263,124 @@ public class SceneManager {
         requestResizeToDesign();
     }
 
-    // === Resizing Helpers ===================================================
+    // ----------------------
+    // Core: board sizing & global auto-fit scaling
+    // ----------------------
 
-    private static void requestResizeTo(double desiredContentWidth, double desiredContentHeight) {
-        if (primaryStage == null || primaryStage.getScene() == null) return;
+    /** Compute cell size from screen budget (up or down) and apply per board. */
+    private void resizeBoardsByScreen(GameBoard[] boards) {
+        if (boards == null || boards.length == 0) return;
 
+        Rectangle2D vb = Screen.getPrimary().getVisualBounds();
+        double screenW = vb.getWidth();
+        double screenH = vb.getHeight();
+        int players = boards.length;
+
+        for (GameBoard board : boards) {
+            if (board == null) continue;
+            int COLS = board.getCols();
+            int ROWS = board.getRows();
+
+            double maxContentW = screenW * SCREEN_USAGE;
+            double maxContentH = screenH * SCREEN_USAGE;
+            double maxPerBoardW = (maxContentW / players) - 50;
+            double maxH = maxContentH - 50;
+
+            double maxCellByW = (maxPerBoardW - CONTROL_WIDTH_EST - H_PADDING) / COLS;
+            double maxCellByH = (maxH - OTHER_HEIGHT_EST) / ROWS;
+            double candidate = Math.floor(Math.min(maxCellByW, maxCellByH));
+            if (Double.isNaN(candidate) || candidate <= 0) candidate = MIN_CELL;
+            double targetCell = Math.max(MIN_CELL, Math.min(MAX_CELL, candidate));
+
+            board.setCellSize(targetCell);
+            board.getCanvas().setWidth(COLS * targetCell);
+            board.getCanvas().setHeight(ROWS * targetCell);
+            board.redraw();
+        }
+    }
+
+    private void stopMusicIfPlaying() {
+        if (audio.isMusicOn()) {
+            audio.stopMusic();
+        }
+    }
+
+    /** Install global auto-fit: scale the whole scaleGroup when window or content size changes. */
+    private void setupAutoFit(StackPane viewport, Group scaleGroup) {
+        // Apply once after first layout
+        Platform.runLater(() -> applyAutoFit(viewport, scaleGroup));
+
+        // Listen for window changes
+        viewport.widthProperty().addListener((o, ov, nv) -> applyAutoFit(viewport, scaleGroup));
+        viewport.heightProperty().addListener((o, ov, nv) -> applyAutoFit(viewport, scaleGroup));
+
+        // Listen for content layout changes (e.g., 1P/2P switch, rows/cols changed)
+        scaleGroup.layoutBoundsProperty().addListener((o, ov, nv) -> applyAutoFit(viewport, scaleGroup));
+    }
+
+    /** Compute and apply scaling + centering. */
+    private void applyAutoFit(StackPane viewport, Group scaleGroup) {
+        Bounds content = scaleGroup.getLayoutBounds();
+        double vw = Math.max(1, viewport.getWidth());
+        double vh = Math.max(1, viewport.getHeight());
+        double cw = Math.max(1, content.getWidth());
+        double ch = Math.max(1, content.getHeight());
+
+        // Compute the fit scale
+        double target = computeFitScale(vw, vh, cw, ch);
+        scaleGroup.setScaleX(target);
+        scaleGroup.setScaleY(target);
+
+        // Center (StackPane + Group are centered; this ensures minX/minY offsets are neutralized)
+        double dx = -content.getMinX() * target;
+        double dy = -content.getMinY() * target;
+        scaleGroup.setTranslateX(dx);
+        scaleGroup.setTranslateY(dy);
+
+        // Update aspect ratio to reflect the effective content area
+        double desiredContentW = Math.min(vw, cw * target);
+        double desiredContentH = Math.min(vh, ch * target);
+        currentAspectRatio = desiredContentW / desiredContentH;
+    }
+
+    /** Compute uniform scale to fit content into viewport (bounded to avoid extremes/blurriness). */
+    private double computeFitScale(double vw, double vh, double cw, double ch) {
+        double sx = (vw * SCREEN_USAGE) / cw;
+        double sy = (vh * SCREEN_USAGE) / ch;
+        double s = Math.min(sx, sy);
+        if (Double.isNaN(s) || s <= 0) s = 1.0;
+        return Math.max(MIN_GLOBAL_SCALE, Math.min(MAX_GLOBAL_SCALE, s));
+    }
+
+    // ----------------------
+    // Misc: window sizing utilities & styles
+    // ----------------------
+    private void requestResizeToDesign() { requestResizeTo(DESIGN_WIDTH, DESIGN_HEIGHT); }
+
+    private void requestResizeTo(double desiredContentWidth, double desiredContentHeight) {
         Rectangle2D screen = Screen.getPrimary().getVisualBounds();
         double maxContentW = screen.getWidth() * SCREEN_USAGE;
         double maxContentH = screen.getHeight() * SCREEN_USAGE;
-
         double scale = Math.min(Math.min(maxContentW / desiredContentWidth, maxContentH / desiredContentHeight), 1.0);
         double targetContentW = Math.max(Math.floor(desiredContentWidth * scale), 320);
         double targetContentH = Math.max(Math.floor(desiredContentHeight * scale), 240);
-
         currentAspectRatio = targetContentW / targetContentH;
 
-        double[] deco = windowDecorations(primaryStage);
-        double targetStageW = targetContentW + deco[0];
-        double targetStageH = targetContentH + deco[1];
-
-        animateResizeAndCenter(targetStageW, targetStageH);
+        double[] deco = windowDecorations();
+        animateResizeAndCenter(targetContentW + deco[0], targetContentH + deco[1]);
     }
 
-    private static void requestResizeToMatch(Pane contentRoot) {
-        if (primaryStage == null || contentRoot == null) return;
-
-        contentRoot.applyCss();
-        contentRoot.layout();
-
-        double w = contentRoot.prefWidth(-1);
-        double h = contentRoot.prefHeight(-1);
-
-        if (Double.isNaN(w) || w <= 0) w = contentRoot.getWidth();
-        if (Double.isNaN(h) || h <= 0) h = contentRoot.getHeight();
-        if (Double.isNaN(w) || w <= 0) w = DESIGN_WIDTH;
-        if (Double.isNaN(h) || h <= 0) h = DESIGN_HEIGHT;
-
-        requestResizeTo(w, h);
-    }
-
-    private static void requestResizeToDesign() {
-        requestResizeTo(DESIGN_WIDTH, DESIGN_HEIGHT);
-    }
-
-    private static void applyStyles(Scene scene) {
-        var cssUrl = SceneManager.class.getResource("/assets/css/style.css");
-        if (cssUrl != null) scene.getStylesheets().add(cssUrl.toExternalForm());
-    }
-
-    private static double[] windowDecorations(Stage stage) {
-        if (stage.getScene() == null) return new double[]{0, 0};
-
-        double extraW = stage.getWidth() - stage.getScene().getWidth();
-        double extraH = stage.getHeight() - stage.getScene().getHeight();
-
+    private double[] windowDecorations() {
+        if (primaryStage.getScene() == null) return new double[]{0, 0};
+        double extraW = primaryStage.getWidth() - primaryStage.getScene().getWidth();
+        double extraH = primaryStage.getHeight() - primaryStage.getScene().getHeight();
         if (Double.isNaN(extraW) || extraW < 0) extraW = 16;
         if (Double.isNaN(extraH) || extraH < 0) extraH = 39;
-
         return new double[]{extraW, extraH};
     }
 
-    private static void animateResizeAndCenter(double targetStageW, double targetStageH) {
-        if (primaryStage == null) return;
-
+    private void animateResizeAndCenter(double targetStageW, double targetStageH) {
         programmaticResizeInProgress = true;
-
         double startW = primaryStage.getWidth();
         double startH = primaryStage.getHeight();
 
@@ -208,24 +394,21 @@ public class SceneManager {
 
         DoubleProperty animW = new SimpleDoubleProperty(startW);
         DoubleProperty animH = new SimpleDoubleProperty(startH);
-
-        animW.addListener((obs, oldV, newV) -> primaryStage.setWidth(newV.doubleValue()));
-        animH.addListener((obs, oldV, newV) -> primaryStage.setHeight(newV.doubleValue()));
+        animW.addListener((obs, ov, nv) -> primaryStage.setWidth(nv.doubleValue()));
+        animH.addListener((obs, ov, nv) -> primaryStage.setHeight(nv.doubleValue()));
 
         Timeline tl = new Timeline(
                 new KeyFrame(Duration.ZERO, new KeyValue(animW, startW), new KeyValue(animH, startH)),
                 new KeyFrame(RESIZE_ANIM, new KeyValue(animW, targetStageW), new KeyValue(animH, targetStageH))
         );
-
         tl.setOnFinished(e -> {
             primaryStage.centerOnScreen();
             Platform.runLater(() -> programmaticResizeInProgress = false);
         });
-
         tl.play();
     }
 
-    private static void installAspectLock(Stage stage) {
+    private void installAspectLock(Stage stage) {
         stage.widthProperty().addListener((obs, oldW, newW) -> {
             if (programmaticResizeInProgress) return;
             double desiredH = newW.doubleValue() / currentAspectRatio;
@@ -236,7 +419,6 @@ public class SceneManager {
                 programmaticResizeInProgress = false;
             }
         });
-
         stage.heightProperty().addListener((obs, oldH, newH) -> {
             if (programmaticResizeInProgress) return;
             double desiredW = newH.doubleValue() * currentAspectRatio;
@@ -247,5 +429,10 @@ public class SceneManager {
                 programmaticResizeInProgress = false;
             }
         });
+    }
+
+    private void applyStyles(Scene scene) {
+        var cssUrl = SceneManager.class.getResource("/assets/css/style.css");
+        if (cssUrl != null) scene.getStylesheets().add(cssUrl.toExternalForm());
     }
 }

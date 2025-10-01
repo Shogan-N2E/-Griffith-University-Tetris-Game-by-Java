@@ -16,15 +16,14 @@ import java.util.List;
 import config.GameConfig;
 
 public class ScoreManager {
+    private final int PLAYER_COUNT;
     private int[] score;
     private int[] initialLevel;
     private int[] totalLinesCleared;
 
-    private static final int PLAYER_COUNT = 1;
-
-    private final IntegerProperty[] scores = new IntegerProperty[PLAYER_COUNT];
-    private final IntegerProperty[] linesCleared = new IntegerProperty[PLAYER_COUNT];
-    private final IntegerProperty[] levels = new IntegerProperty[PLAYER_COUNT];
+    private final IntegerProperty[] scores;
+    private final IntegerProperty[] linesCleared;
+    private final IntegerProperty[] levels;
 
     private static List<Score> highScores = new ArrayList<>();
     private static final Path SCORE_DIR = Paths.get(""); // empty string = current working dir = root
@@ -37,10 +36,16 @@ public class ScoreManager {
 
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
-    public ScoreManager() {
+    public ScoreManager(int playerCount) {
+        this.PLAYER_COUNT = playerCount;
+
         score = new int[PLAYER_COUNT];
         initialLevel = new int[PLAYER_COUNT];
         totalLinesCleared = new int[PLAYER_COUNT];
+
+        scores = new IntegerProperty[PLAYER_COUNT];
+        linesCleared = new IntegerProperty[PLAYER_COUNT];
+        levels = new IntegerProperty[PLAYER_COUNT];
 
         int startLevel = GameConfig.getInstance().getInitialLevel();
         for (int i = 0; i < PLAYER_COUNT; i++) {
@@ -48,7 +53,6 @@ public class ScoreManager {
             linesCleared[i] = new SimpleIntegerProperty(0);
             levels[i] = new SimpleIntegerProperty(startLevel);
             initialLevel[i] = startLevel;
-
         }
 
         loadHighScores();

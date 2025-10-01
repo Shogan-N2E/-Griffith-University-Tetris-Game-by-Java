@@ -37,7 +37,7 @@ class ControlPanelTest {
 
     @BeforeEach
     void setUp() {
-        controlPanel = new ControlPanel("Tester");
+        controlPanel = new ControlPanel(0);
     }
 
     @Test

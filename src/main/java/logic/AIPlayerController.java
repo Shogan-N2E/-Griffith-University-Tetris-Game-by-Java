@@ -1,15 +1,17 @@
 package logic;
 
-public class AIController {
+public class AIPlayerController {
 
     private final Game game;
+    private final int playerIndex;
 
     private int targetRotation = 0;
     private int targetCol = 0;
     private boolean movePlanned = false;
 
-    public AIController(Game game) {
+    public AIPlayerController(Game game, int playerIndex) {
         this.game = game;
+        this.playerIndex = playerIndex;
     }
 
     public void onNewPiece() {
@@ -18,12 +20,12 @@ public class AIController {
 
     // Main AI logic
     public void makeMove() {
-        Tetromino piece = game.getActivePiece();
+        Tetromino piece = game.getActivePiece(playerIndex);
         if (piece == null)
             return;
 
         if (!movePlanned) {
-            Move bestMove = findBestMove(piece, game.getBoard());
+            Move bestMove = findBestMove(piece, game.getBoard(playerIndex));
             if (bestMove == null)
                 return;
 
@@ -34,26 +36,26 @@ public class AIController {
 
         // Rotate step by step until complete
         if (targetRotation > 0) {
-            game.rotateTetromino();
+            game.rotateTetromino(playerIndex);
             targetRotation--;
             return;
         }
 
-        int colDiff = targetCol - game.getPieceCol();
+        int colDiff = targetCol - game.getPieceCol(playerIndex);
         if (colDiff < 0) {
-            game.moveTetrominoLeft();
+            game.moveTetrominoLeft(playerIndex);
         } else if (colDiff > 0) {
-            game.moveTetrominoRight();
+            game.moveTetrominoRight(playerIndex);
         }
         // reset
-        if (game.getPieceRow() == getLockRow(piece)) {
+        if (game.getPieceRow(playerIndex) == getLockRow(piece)) {
             movePlanned = false;
         }
     }
 
     // Finds the best move
     private Move findBestMove(Tetromino piece, int[][] board) {
-        int cols = game.getCOLS();
+        int cols = game.getBoard(playerIndex)[0].length;
         int bestScore = Integer.MIN_VALUE;
         Move bestMove = null;
 
@@ -193,9 +195,9 @@ public class AIController {
     }
 
     private int getLockRow(Tetromino piece) {
-        int[][] board = game.getBoard();
-        int row = game.getPieceRow();
-        while (canPlace(piece.getBlocks(), row + 1, game.getPieceCol(), board)) {
+        int[][] board = game.getBoard(playerIndex);
+        int row = game.getPieceRow(playerIndex);
+        while (canPlace(piece.getBlocks(), row + 1, game.getPieceCol(playerIndex), board)) {
             row++;
         }
         return row;

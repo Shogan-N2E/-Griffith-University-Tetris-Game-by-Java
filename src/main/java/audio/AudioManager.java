@@ -17,6 +17,7 @@ public class AudioManager {
     private AudioClip gameOverSound;
     private AudioClip levelCompleteSound;
     private AudioClip piecePlacedSound;
+    private AudioClip rotateSound;
 
     // Background music as AudioClip
     private AudioClip backgroundMusic;
@@ -30,12 +31,12 @@ public class AudioManager {
         gameOverSound = loadClip("/assets/sound/game_over.wav");
         levelCompleteSound = loadClip("/assets/sound/level_completed.wav");
         piecePlacedSound = loadClip("/assets/sound/piece_placed.wav");
+        rotateSound = loadClip("/assets/sound/move.wav"); // reusing move.wav for rotate
 
         // Load background music
         backgroundMusic = loadClip("/assets/sound/background.wav");
         if (backgroundMusic != null) {
             backgroundMusic.setCycleCount(AudioClip.INDEFINITE);
-            if (musicOn) backgroundMusic.play();
         }
     }
 
@@ -55,6 +56,7 @@ public class AudioManager {
 
     /** --- Play SFX --- */
     public void playMove() { playClip(moveSound); }
+    public void playRotate() { playClip(rotateSound); }
     public void playLineClear() { playClip(lineClearSound); }
     public void playGameOver() { playClip(gameOverSound); }
     public void playLevelComplete() { playClip(levelCompleteSound); }
@@ -65,14 +67,26 @@ public class AudioManager {
     }
 
     /** --- Background music control --- */
-    public void toggleBackgroundMusic() { setMusic(!musicOn); }
+    public void startMusic() {
+        musicOn = true;
+        if (backgroundMusic != null) backgroundMusic.play();
+    }
+
+    public void stopMusic() {
+        musicOn = false;
+        if (backgroundMusic != null) backgroundMusic.stop();
+    }
+
+    public void toggleMusic() {
+        if (musicOn) stopMusic();
+        else startMusic();
+    }
+
     public void toggleSound() { setSound(!soundOn); }
 
     public void setMusic(boolean on) {
-        musicOn = on;
-        if (backgroundMusic == null) return;
-        if (on) backgroundMusic.play();
-        else backgroundMusic.stop();
+        if (on) startMusic();
+        else stopMusic();
     }
 
     public void setSound(boolean on) { soundOn = on; }
