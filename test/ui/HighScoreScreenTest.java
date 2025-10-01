@@ -6,8 +6,8 @@ import javafx.scene.control.Label;
 import javafx.stage.Stage;
 import javafx.scene.layout.Pane;
 import javafx.scene.Node;
-import logic.Score;
 import logic.ScoreManager;
+import logic.Score;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ class HighScoreScreenTest {
     private HighScoreScreen highScoreScreen;
 
     private boolean containsNodeWithStyle(Pane parent, String styleClass) {
-        for (Node node : parent.getChildren()) {
+        for (Node node : parent.getChildrenUnmodifiable()) { // use getChildrenUnmodifiable()
             if (node.getStyleClass().contains(styleClass)) {
                 return true;
             }
@@ -67,13 +67,20 @@ class HighScoreScreenTest {
 
     @Test
     void testClearHighScores() {
-        Score.ScoreConfig config = new Score.ScoreConfig(10, 20, 1, 0, 0);
-        scoreManager.submitHighScore(0, "Player1", config);
-        assertFalse(scoreManager.getHighScores().isEmpty(), "High scores should contain at least one entry before clear");
+        // Submit one score
+        scoreManager.submitHighScore(
+                0,
+                "Player1",
+                new Score.ScoreConfig(10, 20, 1, 0, 0) // sample config
+        );
+
+        assertFalse(scoreManager.getHighScores().isEmpty(),
+                "High scores should contain at least one entry before clear");
 
         scoreManager.clearHighScores();
 
-        assertTrue(scoreManager.getHighScores().isEmpty(), "High scores should be empty after clear");
+        assertTrue(scoreManager.getHighScores().isEmpty(),
+                "High scores should be empty after clear");
     }
 
     @Test
@@ -92,11 +99,14 @@ class HighScoreScreenTest {
 
     @Test
     void testTopScoresDisplay() throws InterruptedException {
-        Score.ScoreConfig config = new Score.ScoreConfig(10, 20, 1, 0, 0);
         scoreManager.addScore(0, 150);
 
         Platform.runLater(() -> {
-            scoreManager.submitHighScore(0, "Tester", config);
+            scoreManager.submitHighScore(
+                    0,
+                    "Tester",
+                    new Score.ScoreConfig(10, 20, 1, 0, 0) // sample config
+            );
 
             // Attach HighScoreScreen to a Scene and Stage
             Stage stage = new Stage();
@@ -120,3 +130,4 @@ class HighScoreScreenTest {
         assertTrue(found, "High score row should be displayed in the UI after submitting a score");
     }
 }
+
