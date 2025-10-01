@@ -234,7 +234,7 @@ public class SceneManager {
         });
         exitOverlay.setOnNo(() -> {
             exitOverlay.setVisible(false);
-            if (currentGame != null) currentGame.resumeAllPlayers();
+            togglePauseAllPlayers();
         });
 
         // Scene
