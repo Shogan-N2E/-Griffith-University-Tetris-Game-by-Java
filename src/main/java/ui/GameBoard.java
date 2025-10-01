@@ -177,28 +177,34 @@ public class GameBoard {
 
     public void onBackPressed() {
         if (game == null) return;
+
+        // Only show score dialog if it hasn't been shown yet
+        if (!game.isScoreDialogShown(playerIndex)) {
+            game.showScoresIfTopTenOnExit();  // will mark flag as shown
+        }
+
         try {
             boolean anyRunning = false;
-            for (int i = 0; i < 2; i++) {
+            for (int i = 0; i < game.getNumPlayers(); i++) {
                 if (!game.isGameOver(i) && !game.isPaused(i)) { anyRunning = true; break; }
             }
             if (anyRunning) {
-                for (int i = 0; i < 2; i++) if (!game.isPaused(i)) game.pauseGame(i);
+                for (int i = 0; i < game.getNumPlayers(); i++)
+                    if (!game.isPaused(i)) game.pauseGame(i);
                 pausedByBack = true;
                 exitOverlay.setVisible(true);
                 exitOverlay.toFront();
             } else {
-                game.showScoresIfTopTenOnExit();
                 sceneManager.showMainScreen();
             }
         } catch (Throwable t) {
+            // fallback
             if (!game.isGameOver(playerIndex)) {
                 if (!game.isPaused(playerIndex)) game.pauseGame(playerIndex);
                 pausedByBack = true;
                 exitOverlay.setVisible(true);
                 exitOverlay.toFront();
             } else {
-                game.showScoresIfTopTenOnExit();
                 sceneManager.showMainScreen();
             }
         }

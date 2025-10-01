@@ -28,6 +28,7 @@ public class Game {
     private int[] pieceCols;
     private boolean[] isPaused;
     private boolean[] isGameOver;
+    private boolean[] scoreDialogShown;
 
     private Timeline[] timelines;
     private static final double BASE_SPEED = 500.0;
@@ -50,6 +51,9 @@ public class Game {
         this.playerTypes = playerTypes;
         this.isAIEnabled = new boolean[numPlayers];
         this.aiControllers = new AIPlayerController[numPlayers];
+
+        this.scoreDialogShown = new boolean[numPlayers];
+        for (int i = 0; i < numPlayers; i++) scoreDialogShown[i] = false;
 
         int rows = config.getFieldHeight();
         int cols = config.getFieldWidth();
@@ -271,7 +275,7 @@ public class Game {
         if (audio.isSoundOn()) audio.playGameOver();
 
         // Check top score
-        if (scoreManager.isTopScore(playerIndex)) {
+        if (!scoreDialogShown[playerIndex] && scoreManager.isTopScore(playerIndex)) {
             Score.ScoreConfig scoreConfig = new Score.ScoreConfig(
                     config.getFieldWidth(),
                     config.getFieldHeight(),
@@ -363,21 +367,29 @@ public class Game {
     }
 
     public void showScoresIfTopTenOnExit() {
-        GameConfig config = GameConfig.getInstance();
-
         for (int i = 0; i < getNumPlayers(); i++) {
-            if (scoreManager.isTopScore(i)) {
+            if (!scoreDialogShown[i] && scoreManager.isTopScore(i)) {
                 ScoreDialog dialog = new ScoreDialog(scoreManager, i,
                         new Score.ScoreConfig(
-                                config.getCols(),                 // columns from config
-                                config.getRows(),                 // rows from config
-                                scoreManager.getInitialLevel(i),  // initial level
-                                getPlayerType(i).equalsIgnoreCase("Human") ? 0 : 1, // 0=Human,1=AI
-                                getNumPlayers() == 1 ? 0 : 1     // single/multi player
+                                config.getCols(),
+                                config.getRows(),
+                                scoreManager.getInitialLevel(i),
+                                getPlayerType(i).equalsIgnoreCase("Human") ? 0 : 1,
+                                getNumPlayers() == 1 ? 0 : 1
                         )
                 );
                 dialog.showAndWait();
+                markScoreDialogShown(i);
             }
         }
+    }
+
+    public boolean isScoreDialogShown(int playerIndex) {
+        if (playerIndex < 0 || playerIndex >= numPlayers) return true; // safety
+        return scoreDialogShown[playerIndex];
+    }
+
+    private void markScoreDialogShown(int playerIndex) {
+        if (playerIndex >= 0 && playerIndex < numPlayers) scoreDialogShown[playerIndex] = true;
     }
 }
