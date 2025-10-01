@@ -1,7 +1,7 @@
 {
-  "fieldWidth": 5,
-  "fieldHeight": 15,
-  "initialLevel": 3,
+  "fieldWidth": 13,
+  "fieldHeight": 17,
+  "initialLevel": 5,
   "playerOneType": "AI",
   "playerTwoType": "Disabled (Extend Mode Off)",
   "musicOn": true,

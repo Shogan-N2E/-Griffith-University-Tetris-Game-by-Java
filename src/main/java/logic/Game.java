@@ -368,7 +368,10 @@ public class Game {
 
     public void showScoresIfTopTenOnExit() {
         for (int i = 0; i < getNumPlayers(); i++) {
-            if (!scoreDialogShown[i] && scoreManager.isTopScore(i)) {
+            int score = scoreManager.getScore(i);
+            boolean isTop = scoreManager.isTopScore(i);
+
+            if (!scoreDialogShown[i] && score > 0 && isTop) {
                 ScoreDialog dialog = new ScoreDialog(scoreManager, i,
                         new Score.ScoreConfig(
                                 config.getCols(),

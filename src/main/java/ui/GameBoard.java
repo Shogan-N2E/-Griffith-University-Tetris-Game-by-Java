@@ -179,8 +179,10 @@ public class GameBoard {
         if (game == null) return;
 
         // Only show score dialog if it hasn't been shown yet
-        if (!game.isScoreDialogShown(playerIndex)) {
-            game.showScoresIfTopTenOnExit();  // will mark flag as shown
+        if (!game.isScoreDialogShown(playerIndex)
+                && game.getScoreManager().getScore(playerIndex) > 0
+                && game.getScoreManager().isTopScore(playerIndex)) {
+            game.showScoresIfTopTenOnExit();
         }
 
         try {
