@@ -342,7 +342,6 @@ public class Game {
         if (isPaused[playerIndex] || isGameOver[playerIndex]) return;
         isPaused[playerIndex] = true;
         if (timelines[playerIndex] != null) timelines[playerIndex].pause();
-        if (controlPanels[playerIndex] != null) controlPanels[playerIndex].showMessage("Paused");
     }
 
     public void resumeGame(int playerIndex) {

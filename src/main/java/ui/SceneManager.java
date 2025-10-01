@@ -11,7 +11,6 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Group;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -46,6 +45,10 @@ public class SceneManager {
 
     private final AudioManager audio = AudioManager.getInstance();
 
+    // Keep a handle to the current game & audio label for global controls
+    private Game currentGame = null;
+    private Label audioStatusLabel = null;
+
     private static final double DESIGN_WIDTH = 1024;
     private static final double DESIGN_HEIGHT = 900;
     private double currentAspectRatio = DESIGN_WIDTH / DESIGN_HEIGHT;
@@ -58,7 +61,7 @@ public class SceneManager {
     /** Duration of the resize animation */
     private static final Duration RESIZE_ANIM = Duration.millis(160);
 
-    /** Heuristics: estimated control panel width / other vertical space / horizontal padding, for cell-size math */
+    /** Heuristics for cell-size math */
     private static final double CONTROL_WIDTH_EST = 260;
     private static final double OTHER_HEIGHT_EST = 170;
     private static final double H_PADDING = 40;
@@ -105,6 +108,7 @@ public class SceneManager {
     // ----------------------
     public void showSplashScreen() {
         stopMusicIfPlaying(); // Stop music when leaving gameplay
+        currentGame = null;
         SplashScreen splash = new SplashScreen(primaryStage, this::showMainScreen);
         primaryStage.setScene(splash.getScene());
         primaryStage.setTitle("Tetris - Splash");
@@ -113,6 +117,7 @@ public class SceneManager {
 
     public void showMainScreen() {
         stopMusicIfPlaying(); // Stop music when leaving gameplay
+        currentGame = null;
         MainScreen start = new MainScreen(
                 () -> showPlayScreen(GameConfig.getInstance()),
                 this::showConfigurationScreen,
@@ -162,12 +167,12 @@ public class SceneManager {
         playText.setStroke(Color.WHITE);
         playText.setStrokeWidth(2);
 
-        Label audioStatus = new Label();
-        audioStatus.getStyleClass().add("audio-status-label");
-        var audio = AudioManager.getInstance();
-        audioStatus.setText("Music: " + (audio.isMusicOn() ? "On" : "Off")
-                + "  Sound: " + (audio.isSoundOn() ? "On" : "Off"));
-        rootContainer.getChildren().addAll(playText, audioStatus);
+        // Keep a reference so S/M keypresses can update this label
+        audioStatusLabel = new Label();
+        audioStatusLabel.getStyleClass().add("audio-status-label");
+        updateAudioStatusLabel();
+
+        rootContainer.getChildren().addAll(playText, audioStatusLabel);
 
         // Middle: board area
         HBox allPlayers;
@@ -207,7 +212,7 @@ public class SceneManager {
         VBox bottomBox = new VBox(6, backBtn, authorLabel); bottomBox.setAlignment(Pos.CENTER);
         rootContainer.getChildren().add(bottomBox);
 
-        // --- Key: wrap the foreground content in a Group for global scaling ---
+        // Wrap the foreground content in a Group for global scaling
         Group scaleGroup = new Group(rootContainer);
         StackPane.setAlignment(scaleGroup, Pos.CENTER);
         rootPane.getChildren().add(scaleGroup);
@@ -219,15 +224,35 @@ public class SceneManager {
         primaryStage.setTitle("Tetris - Play");
         primaryStage.show();
 
-        // Key binding
-        scene.addEventHandler(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
-            for (GameBoard b : boards) if (b != null) b.forwardKeyPress(e);
-        });
-
-        // Create Game
+        // Create Game (keep a field reference for pause toggling)
         Game game = new Game(boards, panels, config, playerTypes);
         for (GameBoard b : boards) if (b != null) b.setGameWithControls(game);
         game.start();
+        this.currentGame = game;
+
+        // Key binding: handle global S/M/P here, otherwise forward to boards (movement)
+        scene.addEventHandler(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            switch (e.getCode()) {
+                case S -> {
+                    audio.toggleSound();
+                    updateAudioStatusLabel();
+                    e.consume();
+                }
+                case M -> {
+                    audio.toggleMusic();
+                    updateAudioStatusLabel();
+                    if (audio.isMusicOn()) audio.startMusic(); else audio.stopMusic();
+                    e.consume();
+                }
+                case P -> {
+                    togglePauseAllPlayers();
+                    e.consume();
+                }
+                default -> {
+                    for (GameBoard b : boards) if (b != null) b.forwardKeyPress(e);
+                }
+            }
+        });
 
         // 1) First, choose a suitable cell size based on available screen budget (can scale up/down)
         Platform.runLater(() -> {
@@ -240,11 +265,11 @@ public class SceneManager {
         if (boards.length > 0 && boards[0] != null) boards[0].requestKeyFocus();
 
         if (audio.isMusicOn()) audio.startMusic();
-
     }
 
     public void showConfigurationScreen() {
         stopMusicIfPlaying(); // Stop music when leaving gameplay
+        currentGame = null;
         ConfigurationScreen config = new ConfigurationScreen(this);
         Scene scene = new Scene(config.getRoot());
         applyStyles(scene);
@@ -255,12 +280,44 @@ public class SceneManager {
 
     public void showHighScoreScreen() {
         stopMusicIfPlaying(); // Stop music when leaving gameplay
+        currentGame = null;
         HighScoreScreen highScore = new HighScoreScreen(scoreManager, this::showMainScreen);
         Scene scene = new Scene(highScore.getRoot());
         applyStyles(scene);
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - High Scores");
         requestResizeToDesign();
+    }
+
+    // ----------------------
+    // Global controls (helpers)
+    // ----------------------
+
+    /** Update the “Music / Sound” label from AudioManager state. */
+    private void updateAudioStatusLabel() {
+        if (audioStatusLabel != null) {
+            audioStatusLabel.setText("Music: " + (audio.isMusicOn() ? "On" : "Off")
+                    + "  Sound: " + (audio.isSoundOn() ? "On" : "Off"));
+        }
+    }
+
+    /** Toggle pause for all active players and sync each board's pause overlay. */
+    private void togglePauseAllPlayers() {
+        if (currentGame == null) return;
+        for (Map.Entry<Integer, GameBoard> entry : gameBoards.entrySet()) {
+            int idx = entry.getKey();
+            GameBoard gb = entry.getValue();
+            currentGame.togglePause(idx);
+            if (gb != null && gb.getPauseOverlay() != null) {
+                gb.getPauseOverlay().setVisible(currentGame.isPaused(idx));
+            }
+        }
+    }
+
+    private void stopMusicIfPlaying() {
+        if (audio.isMusicOn()) {
+            audio.stopMusic();
+        }
     }
 
     // ----------------------
@@ -296,12 +353,6 @@ public class SceneManager {
             board.getCanvas().setWidth(COLS * targetCell);
             board.getCanvas().setHeight(ROWS * targetCell);
             board.redraw();
-        }
-    }
-
-    private void stopMusicIfPlaying() {
-        if (audio.isMusicOn()) {
-            audio.stopMusic();
         }
     }
 
