@@ -19,8 +19,8 @@ import javafx.util.Duration;
 import logic.Game;
 import logic.ScoreManager;
 import logic.Tetromino;
-import audio.AudioManager;
 import logic.HumanPlayerController;
+import logic.Score;
 
 /**
  * GameBoard displays the play area and related UI for a single player.
@@ -54,6 +54,8 @@ public class GameBoard {
 
     private HumanPlayerController humanController;
 
+    private boolean active = true;
+
     public GameBoard(int playerIndex, ScoreManager scoreManager, SceneManager sceneManager) {
         this.playerIndex = playerIndex;
         this.scoreManager = scoreManager;
@@ -76,9 +78,7 @@ public class GameBoard {
         // Background
         Image backgroundImage = new Image(getClass().getResource("/assets/images/PlayBackground.jpeg").toExternalForm());
         ImageView backgroundView = new ImageView(backgroundImage);
-        backgroundView.setPreserveRatio(false);    // stretch
-        backgroundView.setFitWidth(layer.getWidth());
-        backgroundView.setFitHeight(layer.getHeight());
+        backgroundView.setPreserveRatio(false);
         backgroundView.fitWidthProperty().bind(layer.widthProperty());
         backgroundView.fitHeightProperty().bind(layer.heightProperty());
         backgroundView.setEffect(new GaussianBlur(15));
@@ -92,7 +92,7 @@ public class GameBoard {
         gameCanvas.getStyleClass().add("game-canvas");
         redraw();
 
-        // --- Pause overlay ---
+        // Pause overlay
         pauseOverlay = new StackPane();
         pauseOverlay.setPickOnBounds(false);
         pauseOverlay.setVisible(false);
@@ -101,26 +101,24 @@ public class GameBoard {
         pauseOverlay.getChildren().add(pauseText);
         canvasWrapper.getChildren().add(pauseOverlay);
 
-        // --- Control panel ---
+        // Control panel
         controlPanel = new ControlPanel(playerIndex);
         controlPanel.setLevel(config.getInitialLevel());
         controlPanel.setInitialLevel(config.getInitialLevel());
         StackPane controlPanelWrapper = new StackPane(controlPanel);
         controlPanelWrapper.getStyleClass().add("control-panel-wrapper");
 
-        // --- Board + panel side by side ---
+        // Board + panel side by side
         HBox gameContent = new HBox(0, canvasWrapper, controlPanelWrapper);
         gameContent.setAlignment(Pos.CENTER);
 
-        // --- Exit overlay ---
+        // Exit overlay
         exitOverlay = new ExitOverlay();
-
         exitOverlay.setOnExit(() -> {
             exitOverlay.setVisible(false);
             if (game != null) game.showScoresIfTopTenOnExit();
             sceneManager.showMainScreen();
         });
-
         exitOverlay.setOnCancel(() -> {
             exitOverlay.setVisible(false);
             if (pausedByBack && game != null) {
@@ -128,7 +126,6 @@ public class GameBoard {
                 pausedByBack = false;
             }
         });
-
         exitOverlay.setVisible(false);
         enableExitDrag();
 
@@ -182,7 +179,7 @@ public class GameBoard {
         if (game == null) return;
         try {
             boolean anyRunning = false;
-            for (int i = 0; i < 2; i++) { // check both players
+            for (int i = 0; i < 2; i++) {
                 if (!game.isGameOver(i) && !game.isPaused(i)) { anyRunning = true; break; }
             }
             if (anyRunning) {
@@ -204,6 +201,26 @@ public class GameBoard {
                 game.showScoresIfTopTenOnExit();
                 sceneManager.showMainScreen();
             }
+        }
+    }
+
+    public void onGameOver() {
+        setActive(false);
+
+        int playerIndex = getPlayerIndex();
+        if (scoreManager.isTopScore(playerIndex)) {
+            Score.ScoreConfig config = new Score.ScoreConfig(
+                    getCols(), getRows(),
+                    scoreManager.getInitialLevel(playerIndex),
+                    switch (game.getPlayerType(playerIndex)) {
+                        case "AI" -> 1;
+                        case "External" -> 2;
+                        default -> 0;
+                    },
+                    playerIndex
+            );
+            ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, config);
+            dialog.showAndWait();
         }
     }
 
@@ -311,16 +328,13 @@ public class GameBoard {
 
     public VBox getRoot() { return root; }
     public ControlPanel getControlPanel() { return controlPanel; }
-
-    // in GameBoard
     public int getCols() { return COLS; }
     public int getRows() { return ROWS; }
     public void setCellSize(double size) { this.cellSize = size; resizeCanvas(); }
     public Canvas getCanvas() { return gameCanvas; }
     public void requestKeyFocus() { layer.requestFocus(); }
-
-    // inside GameBoard
-    public StackPane getPauseOverlay() {
-        return pauseOverlay;
-    }
+    public StackPane getPauseOverlay() { return pauseOverlay; }
+    public int getPlayerIndex() { return playerIndex; }
+    public void setActive(boolean active) { this.active = active; }
+    public boolean isActive() { return active; }
 }

@@ -1,8 +1,8 @@
 {
-  "fieldWidth": 15,
-  "fieldHeight": 30,
-  "initialLevel": 1,
-  "playerOneType": "Human",
+  "fieldWidth": 5,
+  "fieldHeight": 15,
+  "initialLevel": 3,
+  "playerOneType": "External",
   "playerTwoType": "AI",
   "musicOn": true,
   "soundOn": true,

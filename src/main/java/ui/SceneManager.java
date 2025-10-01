@@ -44,6 +44,8 @@ public class SceneManager {
     private final ScoreManager scoreManager;
     private final Map<Integer, GameBoard> gameBoards = new HashMap<>();
 
+    private final AudioManager audio = AudioManager.getInstance();
+
     private static final double DESIGN_WIDTH = 1024;
     private static final double DESIGN_HEIGHT = 900;
     private double currentAspectRatio = DESIGN_WIDTH / DESIGN_HEIGHT;
@@ -102,6 +104,7 @@ public class SceneManager {
     // Screen switching
     // ----------------------
     public void showSplashScreen() {
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
         SplashScreen splash = new SplashScreen(primaryStage, this::showMainScreen);
         primaryStage.setScene(splash.getScene());
         primaryStage.setTitle("Tetris - Splash");
@@ -109,6 +112,7 @@ public class SceneManager {
     }
 
     public void showMainScreen() {
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
         MainScreen start = new MainScreen(
                 () -> showPlayScreen(GameConfig.getInstance()),
                 this::showConfigurationScreen,
@@ -123,6 +127,8 @@ public class SceneManager {
     }
 
     public void showPlayScreen(GameConfig config) {
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
+
         int numPlayers = config.isExtendMode() ? 2 : 1;
 
         String[] playerTypes = new String[numPlayers];
@@ -232,9 +238,13 @@ public class SceneManager {
 
         // Focus
         if (boards.length > 0 && boards[0] != null) boards[0].requestKeyFocus();
+
+        if (audio.isMusicOn()) audio.startMusic();
+
     }
 
     public void showConfigurationScreen() {
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
         ConfigurationScreen config = new ConfigurationScreen(this);
         Scene scene = new Scene(config.getRoot());
         applyStyles(scene);
@@ -244,6 +254,7 @@ public class SceneManager {
     }
 
     public void showHighScoreScreen() {
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
         HighScoreScreen highScore = new HighScoreScreen(scoreManager, this::showMainScreen);
         Scene scene = new Scene(highScore.getRoot());
         applyStyles(scene);
@@ -285,6 +296,12 @@ public class SceneManager {
             board.getCanvas().setWidth(COLS * targetCell);
             board.getCanvas().setHeight(ROWS * targetCell);
             board.redraw();
+        }
+    }
+
+    private void stopMusicIfPlaying() {
+        if (audio.isMusicOn()) {
+            audio.stopMusic();
         }
     }
 
