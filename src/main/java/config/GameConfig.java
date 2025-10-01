@@ -15,8 +15,11 @@ public class GameConfig {
 
     private static GameConfig instance;
 
-    private int fieldWidth = 10;
-    private int fieldHeight = 20;
+    // Core grid config
+    private int fieldWidth = 10;   // columns
+    private int fieldHeight = 20;  // rows
+
+    // Gameplay & UX
     private int initialLevel = 1;
     private String playerOneType = "Human";
     private String playerTwoType = "Human";
@@ -33,15 +36,18 @@ public class GameConfig {
         loadFromFile();
     }
 
-    public boolean isExtendedMode() {
-        return extendMode;
-    }
-
+    /** Preferred accessor */
     public static synchronized GameConfig getInstance() {
         if (instance == null) {
             instance = new GameConfig();
         }
         return instance;
+    }
+
+    /** Legacy alias to avoid confusion in callers; prefer {@link #isExtendMode()} */
+    @Deprecated
+    public boolean isExtendedMode() {
+        return isExtendMode();
     }
 
     /** Load configuration from file */
@@ -105,7 +111,7 @@ public class GameConfig {
         }
     }
 
-    // --- Getters ---
+    // --- Existing Getters ---
     public int getFieldWidth() { return fieldWidth; }
     public int getFieldHeight() { return fieldHeight; }
     public int getInitialLevel() { return initialLevel; }
@@ -115,7 +121,14 @@ public class GameConfig {
     public boolean isSoundOn() { return soundOn; }
     public boolean isExtendMode() { return extendMode; }
 
-    // --- Setters (save on change) ---
+    // --- Adapter API (Option A) - preferred by SceneManager ---
+    /** Columns (alias of fieldWidth). */
+    public int getCols() { return getFieldWidth(); }
+
+    /** Rows (alias of fieldHeight). */
+    public int getRows() { return getFieldHeight(); }
+
+    // --- Existing Setters (save on change) ---
     public void setFieldWidth(int v) { fieldWidth = v; saveToFile(); }
     public void setFieldHeight(int v) { fieldHeight = v; saveToFile(); }
     public void setInitialLevel(int v) { initialLevel = v; saveToFile(); }
@@ -124,6 +137,10 @@ public class GameConfig {
     public void setMusicOn(boolean v) { musicOn = v; saveToFile(); }
     public void setSoundOn(boolean v) { soundOn = v; saveToFile(); }
     public void setExtendMode(boolean v) { extendMode = v; saveToFile(); }
+
+    // --- Adapter setters (optional but convenient for ConfigurationScreen) ---
+    public void setCols(int cols) { setFieldWidth(cols); }
+    public void setRows(int rows) { setFieldHeight(rows); }
 
     /** DTO for JSON */
     private static class ConfigDTO {

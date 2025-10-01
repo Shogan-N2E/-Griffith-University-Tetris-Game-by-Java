@@ -1,0 +1,10 @@
+{
+  "fieldWidth": 15,
+  "fieldHeight": 30,
+  "initialLevel": 1,
+  "playerOneType": "Human",
+  "playerTwoType": "AI",
+  "musicOn": true,
+  "soundOn": true,
+  "extendMode": true
+}
