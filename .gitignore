@@ -37,3 +37,7 @@ out/
 
 # Windows
 Thumbs.db
+
+# Ignore these JSON files
+Score.json
+Config.json
