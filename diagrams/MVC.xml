@@ -1,0 +1,76 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/28.1.2 Chrome/138.0.7204.243 Electron/37.4.0 Safari/537.36" version="28.1.2">
+  <diagram name="Tetris MVC Colored Arrows" id="lOllgBZQlervif9hy0Jw">
+    <mxGraphModel dx="750" dy="873" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-23" value="Game" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="50" y="50" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-24" value="Tetromino" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="50" y="270" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-25" value="TetrominoFactory" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="40" y="160" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-26" value="ScoreManager" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="50" y="441" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-27" value="Score" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="60" y="561" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-28" value="PlayerController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="300" y="150" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-29" value="HumanPlayerController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="140" y="333" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-30" value="AIPlayerController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="310" y="333" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-31" value="NetworkPlayerController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="480" y="333" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-32" value="GameBoard" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="612" y="50" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-33" value="ControlPanel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="622" y="191" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-34" value="uses" style="strokeColor=#2ca02c;endArrow=open;html=1;fontSize=15;" edge="1" parent="1" source="PAWPvj9gIxlSAutnBWqq-23" target="PAWPvj9gIxlSAutnBWqq-25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-35" value="creates" style="strokeColor=#2ca02c;endArrow=open;html=1;fontSize=15;" edge="1" parent="1" source="PAWPvj9gIxlSAutnBWqq-25" target="PAWPvj9gIxlSAutnBWqq-24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-36" value="manages" style="strokeColor=#2ca02c;endArrow=open;html=1;fontSize=15;" edge="1" parent="1" source="PAWPvj9gIxlSAutnBWqq-26" target="PAWPvj9gIxlSAutnBWqq-27">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-37" value="modifies" style="strokeColor=#ff7f0e;endArrow=open;html=1;fontSize=15;" edge="1" parent="1" source="PAWPvj9gIxlSAutnBWqq-28" target="PAWPvj9gIxlSAutnBWqq-23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-38" value="inherits" style="strokeColor=#7f7f7f;endArrow=block;endFill=0;dashed=1;html=1;fontSize=15;" edge="1" parent="1" source="PAWPvj9gIxlSAutnBWqq-29" target="PAWPvj9gIxlSAutnBWqq-28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-39" value="inherits" style="strokeColor=#7f7f7f;endArrow=block;endFill=0;dashed=1;html=1;fontSize=15;" edge="1" parent="1" source="PAWPvj9gIxlSAutnBWqq-30" target="PAWPvj9gIxlSAutnBWqq-28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-40" value="inherits" style="strokeColor=#7f7f7f;endArrow=block;endFill=0;dashed=1;html=1;fontSize=15;" edge="1" parent="1" source="PAWPvj9gIxlSAutnBWqq-31" target="PAWPvj9gIxlSAutnBWqq-28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-41" value="observes" style="strokeColor=#1f77b4;dashed=1;endArrow=open;html=1;fontSize=15;" edge="1" parent="1" source="PAWPvj9gIxlSAutnBWqq-32" target="PAWPvj9gIxlSAutnBWqq-23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="PAWPvj9gIxlSAutnBWqq-42" value="observes" style="strokeColor=#1f77b4;dashed=1;endArrow=open;html=1;edgeStyle=orthogonalEdgeStyle;fontSize=15;" edge="1" parent="1" source="PAWPvj9gIxlSAutnBWqq-33" target="PAWPvj9gIxlSAutnBWqq-26">
+          <mxGeometry x="0.1688" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="411" />
+              <mxPoint x="120" y="411" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
