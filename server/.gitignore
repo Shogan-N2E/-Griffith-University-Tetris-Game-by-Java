@@ -12,3 +12,7 @@ target/
 # OS-specific
 .DS_Store
 Thumbs.db
+
+# Ignore these JSON files
+Score.json
+Config.json
