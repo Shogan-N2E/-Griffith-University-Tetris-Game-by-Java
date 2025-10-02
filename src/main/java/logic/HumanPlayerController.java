@@ -28,7 +28,7 @@ public class HumanPlayerController extends PlayerController {
             }
         }
 
-        // Player 1 movement/rotation (only if extend mode)
+        // Player 1 movement/rotation (extend mode)
         if (playerIndex == 1 && GameConfig.getInstance().isExtendMode()) {
             switch (event.getCode()) {
                 case LEFT  -> { game.moveTetrominoLeft(1);  handled = true; }

@@ -23,7 +23,6 @@ import javafx.scene.text.Text;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.util.Duration;
-import javafx.scene.input.KeyEvent; // <-- added
 
 import logic.Game;
 import logic.ScoreManager;
@@ -46,7 +45,7 @@ public class SceneManager {
 
     private final AudioManager audio = AudioManager.getInstance();
 
-    // NEW: keep a handle to the current game & the audio status label
+    // Keep a handle to the current game & audio label for global controls
     private Game currentGame = null;
     private Label audioStatusLabel = null;
 
@@ -62,7 +61,7 @@ public class SceneManager {
     /** Duration of the resize animation */
     private static final Duration RESIZE_ANIM = Duration.millis(160);
 
-    /** Heuristics: estimated control panel width / other vertical space / horizontal padding, for cell-size math */
+    /** Heuristics for cell-size math */
     private static final double CONTROL_WIDTH_EST = 260;
     private static final double OTHER_HEIGHT_EST = 170;
     private static final double H_PADDING = 40;
@@ -74,6 +73,8 @@ public class SceneManager {
     /** Global auto-fit scaling bounds (avoid overly small or blurry/huge UI) */
     private static final double MIN_GLOBAL_SCALE = 0.6;
     private static final double MAX_GLOBAL_SCALE = 1.25;
+
+    private ExitOverlay exitOverlay; // single shared exit overlay
 
     public SceneManager(Stage stage, int numPlayers) {
         this.primaryStage = stage;
@@ -108,8 +109,8 @@ public class SceneManager {
     // Screen switching
     // ----------------------
     public void showSplashScreen() {
-        stopMusicIfPlaying();
-        currentGame = null; // leaving gameplay
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
+        currentGame = null;
         SplashScreen splash = new SplashScreen(primaryStage, this::showMainScreen);
         primaryStage.setScene(splash.getScene());
         primaryStage.setTitle("Tetris - Splash");
@@ -117,8 +118,8 @@ public class SceneManager {
     }
 
     public void showMainScreen() {
-        stopMusicIfPlaying();
-        currentGame = null; // leaving gameplay
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
+        currentGame = null;
         MainScreen start = new MainScreen(
                 () -> showPlayScreen(GameConfig.getInstance()),
                 this::showConfigurationScreen,
@@ -133,7 +134,7 @@ public class SceneManager {
     }
 
     public void showPlayScreen(GameConfig config) {
-        stopMusicIfPlaying();
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
 
         int numPlayers = config.isExtendMode() ? 2 : 1;
 
@@ -156,7 +157,7 @@ public class SceneManager {
         background.setId("play-background");
         rootPane.getChildren().add(background);
 
-        // Foreground container
+        // Foreground: title/audio status + board(s) + bottom buttons
         VBox rootContainer = new VBox(15);
         rootContainer.setAlignment(Pos.TOP_CENTER);
         rootContainer.getStyleClass().add("play-content");
@@ -168,14 +169,14 @@ public class SceneManager {
         playText.setStroke(Color.WHITE);
         playText.setStrokeWidth(2);
 
-        // NEW: keep a field reference to update it later
+        // Keep a reference so S/M keypresses can update this label
         audioStatusLabel = new Label();
         audioStatusLabel.getStyleClass().add("audio-status-label");
         updateAudioStatusLabel();
 
         rootContainer.getChildren().addAll(playText, audioStatusLabel);
 
-        // Middle: boards
+        // Middle: board area
         HBox allPlayers;
         if (numPlayers == 1) {
             boards[0] = new GameBoard(0, sm, this);
@@ -203,20 +204,38 @@ public class SceneManager {
         }
         rootContainer.getChildren().add(allPlayers);
 
-        // Bottom: back + author
+        // Bottom: Back + author
         Button backBtn = new Button("Back");
         backBtn.getStyleClass().add("back-button");
         backBtn.setOnAction(e -> {
-            for (int i = 0; i < numPlayers; i++) if (boards[i] != null) boards[i].onBackPressed();
+            if (currentGame != null) {
+                currentGame.pauseAllPlayers();   // pause everyone
+                exitOverlay.setVisible(true);    // show shared exit overlay
+            }
         });
         Label authorLabel = new Label("Author: PG1"); authorLabel.getStyleClass().add("author-label");
         VBox bottomBox = new VBox(6, backBtn, authorLabel); bottomBox.setAlignment(Pos.CENTER);
         rootContainer.getChildren().add(bottomBox);
 
-        // Scale wrapper
+        // Wrap the foreground content in a Group for global scaling
         Group scaleGroup = new Group(rootContainer);
         StackPane.setAlignment(scaleGroup, Pos.CENTER);
-        rootPane.getChildren().add(scaleGroup);
+
+        // Shared ExitOverlay (only once, above everything else)
+        exitOverlay = new ExitOverlay();
+        exitOverlay.setVisible(false);
+
+        rootPane.getChildren().addAll(scaleGroup, exitOverlay);
+
+        exitOverlay.setOnYes(() -> {
+            exitOverlay.setVisible(false);
+            if (currentGame != null) currentGame.showScoresIfTopTenOnExit();
+            showMainScreen();
+        });
+        exitOverlay.setOnNo(() -> {
+            exitOverlay.setVisible(false);
+            togglePauseAllPlayers();
+        });
 
         // Scene
         Scene scene = new Scene(rootPane, 1000, 800);
@@ -225,16 +244,14 @@ public class SceneManager {
         primaryStage.setTitle("Tetris - Play");
         primaryStage.show();
 
-        // Create game (keep a field reference)
+        // Create Game (keep a field reference for pause toggling)
         Game game = new Game(boards, panels, config, playerTypes);
         for (GameBoard b : boards) if (b != null) b.setGameWithControls(game);
         game.start();
         this.currentGame = game;
 
-        // Key handling:
-        // - First, handle global keys (S/M/P) here.
-        // - Otherwise, forward to the boards (which route to HumanPlayerController for movement).
-        scene.addEventHandler(KeyEvent.KEY_PRESSED, e -> {
+        // Key binding: handle global S/M/P here, otherwise forward to boards (movement)
+        scene.addEventHandler(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
             switch (e.getCode()) {
                 case S -> {
                     audio.toggleSound();
@@ -244,7 +261,6 @@ public class SceneManager {
                 case M -> {
                     audio.toggleMusic();
                     updateAudioStatusLabel();
-                    // Optionally start/stop playback immediately to reflect state
                     if (audio.isMusicOn()) audio.startMusic(); else audio.stopMusic();
                     e.consume();
                 }
@@ -258,9 +274,10 @@ public class SceneManager {
             }
         });
 
-        // Sizing & auto-fit
+        // 1) First, choose a suitable cell size based on available screen budget (can scale up/down)
         Platform.runLater(() -> {
             resizeBoardsByScreen(boards);
+            // 2) Then apply global auto-fit scaling so everything stays fully visible
             setupAutoFit(rootPane, scaleGroup);
         });
 
@@ -271,19 +288,19 @@ public class SceneManager {
     }
 
     public void showConfigurationScreen() {
-        stopMusicIfPlaying();
-        currentGame = null; // leaving gameplay
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
+        currentGame = null;
         ConfigurationScreen config = new ConfigurationScreen(this);
         Scene scene = new Scene(config.getRoot());
         applyStyles(scene);
         primaryStage.setScene(scene);
         primaryStage.setTitle("Tetris - Configuration");
-        requestResizeToDesign();
+        requestResizeToDesign(); // reset to design size on entering config; preview may override later
     }
 
     public void showHighScoreScreen() {
-        stopMusicIfPlaying();
-        currentGame = null; // leaving gameplay
+        stopMusicIfPlaying(); // Stop music when leaving gameplay
+        currentGame = null;
         HighScoreScreen highScore = new HighScoreScreen(scoreManager, this::showMainScreen);
         Scene scene = new Scene(highScore.getRoot());
         applyStyles(scene);
@@ -296,7 +313,7 @@ public class SceneManager {
     // Global controls (helpers)
     // ----------------------
 
-    /** Update the audio status label to reflect current S/M states. */
+    /** Update the “Music / Sound” label from AudioManager state. */
     private void updateAudioStatusLabel() {
         if (audioStatusLabel != null) {
             audioStatusLabel.setText("Music: " + (audio.isMusicOn() ? "On" : "Off")
@@ -327,6 +344,7 @@ public class SceneManager {
     // Core: board sizing & global auto-fit scaling
     // ----------------------
 
+    /** Compute cell size from screen budget (up or down) and apply per board. */
     private void resizeBoardsByScreen(GameBoard[] boards) {
         if (boards == null || boards.length == 0) return;
 
@@ -360,9 +378,14 @@ public class SceneManager {
 
     /** Install global auto-fit: scale the whole scaleGroup when window or content size changes. */
     private void setupAutoFit(StackPane viewport, Group scaleGroup) {
+        // Apply once after first layout
         Platform.runLater(() -> applyAutoFit(viewport, scaleGroup));
+
+        // Listen for window changes
         viewport.widthProperty().addListener((o, ov, nv) -> applyAutoFit(viewport, scaleGroup));
         viewport.heightProperty().addListener((o, ov, nv) -> applyAutoFit(viewport, scaleGroup));
+
+        // Listen for content layout changes (e.g., 1P/2P switch, rows/cols changed)
         scaleGroup.layoutBoundsProperty().addListener((o, ov, nv) -> applyAutoFit(viewport, scaleGroup));
     }
 
@@ -374,15 +397,18 @@ public class SceneManager {
         double cw = Math.max(1, content.getWidth());
         double ch = Math.max(1, content.getHeight());
 
+        // Compute the fit scale
         double target = computeFitScale(vw, vh, cw, ch);
         scaleGroup.setScaleX(target);
         scaleGroup.setScaleY(target);
 
+        // Center (StackPane + Group are centered; this ensures minX/minY offsets are neutralized)
         double dx = -content.getMinX() * target;
         double dy = -content.getMinY() * target;
         scaleGroup.setTranslateX(dx);
         scaleGroup.setTranslateY(dy);
 
+        // Update aspect ratio to reflect the effective content area
         double desiredContentW = Math.min(vw, cw * target);
         double desiredContentH = Math.min(vh, ch * target);
         currentAspectRatio = desiredContentW / desiredContentH;
@@ -392,7 +418,7 @@ public class SceneManager {
     private double computeFitScale(double vw, double vh, double cw, double ch) {
         double sx = (vw * SCREEN_USAGE) / cw;
         double sy = (vh * SCREEN_USAGE) / ch;
-        double s  = Math.min(sx, sy);
+        double s = Math.min(sx, sy);
         if (Double.isNaN(s) || s <= 0) s = 1.0;
         return Math.max(MIN_GLOBAL_SCALE, Math.min(MAX_GLOBAL_SCALE, s));
     }

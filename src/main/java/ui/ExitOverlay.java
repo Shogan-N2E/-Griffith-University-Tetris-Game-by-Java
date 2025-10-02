@@ -12,14 +12,15 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.text.TextAlignment;
 
 public class ExitOverlay extends Pane {
-    private Runnable onExit;
-    private Runnable onCancel;
+
+    private Runnable onYes;   // Callback when Yes pressed
+    private Runnable onNo;    // Callback when No pressed
 
     private double dragOffsetX;
     private double dragOffsetY;
 
     public ExitOverlay() {
-        setVisible(false);
+        setVisible(false); // initially hidden
 
         // Background dim layer
         Rectangle background = new Rectangle();
@@ -34,7 +35,7 @@ public class ExitOverlay extends Pane {
         loadingView.setFitHeight(100);
         loadingView.setPreserveRatio(true);
 
-        Label messageLabel = new Label("Are you sure to stop the Game?");
+        Label messageLabel = new Label("Are you sure you want to stop the Game?");
         messageLabel.getStyleClass().add("pause-message-label");
         messageLabel.setWrapText(true);
         messageLabel.setTextAlignment(TextAlignment.CENTER);
@@ -42,11 +43,15 @@ public class ExitOverlay extends Pane {
 
         Button yesBtn = new Button("Yes");
         yesBtn.getStyleClass().add("pause-yes-button");
-        yesBtn.setOnAction(e -> { if (onExit != null) onExit.run(); });
+        yesBtn.setOnAction(e -> {
+            if (onYes != null) onYes.run();
+        });
 
         Button noBtn = new Button("No");
         noBtn.getStyleClass().add("pause-no-button");
-        noBtn.setOnAction(e -> { if (onCancel != null) onCancel.run(); });
+        noBtn.setOnAction(e -> {
+            if (onNo != null) onNo.run();
+        });
 
         HBox buttonBox = new HBox(20, yesBtn, noBtn);
         buttonBox.setAlignment(Pos.CENTER);
@@ -76,6 +81,9 @@ public class ExitOverlay extends Pane {
         dialogContent.setLayoutY(150);
     }
 
-    public void setOnExit(Runnable onExit) { this.onExit = onExit; }
-    public void setOnCancel(Runnable onCancel) { this.onCancel = onCancel; }
+    /** Callback when Yes button pressed */
+    public void setOnYes(Runnable onYes) { this.onYes = onYes; }
+
+    /** Callback when No button pressed */
+    public void setOnNo(Runnable onNo) { this.onNo = onNo; }
 }

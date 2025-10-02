@@ -1,10 +1,10 @@
 {
-  "fieldWidth": 5,
-  "fieldHeight": 15,
-  "initialLevel": 3,
-  "playerOneType": "AI",
-  "playerTwoType": "Human",
-  "musicOn": false,
-  "soundOn": false,
-  "extendMode": true
+  "fieldWidth": 15,
+  "fieldHeight": 30,
+  "initialLevel": 1,
+  "playerOneType": "External",
+  "playerTwoType": "Disabled (Extend Mode Off)",
+  "musicOn": true,
+  "soundOn": true,
+  "extendMode": false
 }

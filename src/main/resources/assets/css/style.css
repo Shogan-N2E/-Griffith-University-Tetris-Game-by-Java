@@ -135,7 +135,7 @@
     -fx-border-color: yellow;
     -fx-border-width: 0px 0 0px 2px;
     -fx-alignment: center;
-    -fx-spacing: 0;
+    -fx-spacing: 20;
 
     -fx-min-width: 180px;
     -fx-pref-width: 180px;

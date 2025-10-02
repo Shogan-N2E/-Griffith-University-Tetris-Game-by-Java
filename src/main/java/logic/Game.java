@@ -342,7 +342,6 @@ public class Game {
         if (isPaused[playerIndex] || isGameOver[playerIndex]) return;
         isPaused[playerIndex] = true;
         if (timelines[playerIndex] != null) timelines[playerIndex].pause();
-        if (controlPanels[playerIndex] != null) controlPanels[playerIndex].showMessage("Paused");
     }
 
     public void resumeGame(int playerIndex) {
@@ -368,7 +367,10 @@ public class Game {
 
     public void showScoresIfTopTenOnExit() {
         for (int i = 0; i < getNumPlayers(); i++) {
-            if (!scoreDialogShown[i] && scoreManager.isTopScore(i)) {
+            int score = scoreManager.getScore(i);
+            boolean isTop = scoreManager.isTopScore(i);
+
+            if (!scoreDialogShown[i] && score > 0 && isTop) {
                 ScoreDialog dialog = new ScoreDialog(scoreManager, i,
                         new Score.ScoreConfig(
                                 config.getCols(),
@@ -392,4 +394,11 @@ public class Game {
     private void markScoreDialogShown(int playerIndex) {
         if (playerIndex >= 0 && playerIndex < numPlayers) scoreDialogShown[playerIndex] = true;
     }
+
+    public void pauseAllPlayers() {
+        for (int i = 0; i < numPlayers; i++) {
+            pauseGame(i);
+        }
+    }
+
 }
