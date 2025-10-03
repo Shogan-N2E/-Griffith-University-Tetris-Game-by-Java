@@ -1,0 +1,46 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/28.1.2 Chrome/138.0.7204.243 Electron/37.4.0 Safari/537.36" version="28.1.2">
+  <diagram name="Facade - SceneManager" id="UfYNJydw_ENb3MhrAbmQ">
+    <mxGraphModel dx="1426" dy="1289" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2Wsa2_Q0UxNCW_VWMhjz-12" value="SceneManager" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D9EAD3;verticalAlign=top;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="560" y="230" width="280" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="2Wsa2_Q0UxNCW_VWMhjz-13" value="&lt;div style=&quot;text-align: right;&quot;&gt;&lt;br&gt;&lt;/div&gt;- primaryStage: Stage&lt;br&gt;- scoreManager: ScoreManager&lt;br&gt;- gameBoards: Map&lt;br&gt;- audio: AudioManager&lt;br&gt;- exitOverlay: ExitOverlay&lt;br&gt;&lt;br&gt;+ init()&lt;br&gt;+ showSplashScreen()&lt;br&gt;+ showMainScreen()&lt;br&gt;+ showPlayScreen(config: GameConfig)&lt;br&gt;+ showConfigurationScreen()&lt;br&gt;+ showHighScoreScreen()&lt;br&gt;+ togglePauseAllPlayers()" style="text;html=1;align=center;fontSize=15;" vertex="1" parent="2Wsa2_Q0UxNCW_VWMhjz-12">
+          <mxGeometry width="280" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="2Wsa2_Q0UxNCW_VWMhjz-14" value="Client (MainScreen, SplashScreen, etc.)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE5CD;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="600" y="-60" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="2Wsa2_Q0UxNCW_VWMhjz-15" value="GameBoard" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="970" y="10" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="2Wsa2_Q0UxNCW_VWMhjz-16" value="ScoreManager" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="310" y="90" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="2Wsa2_Q0UxNCW_VWMhjz-17" value="AudioManager (Singleton)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="930" y="585" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="2Wsa2_Q0UxNCW_VWMhjz-18" value="ExitOverlay" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="310" y="585" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="2Wsa2_Q0UxNCW_VWMhjz-19" value="calls init(), showMainScreen(), showPlayScreen() etc." style="edgeStyle=orthogonalEdgeStyle;dashed=1;endArrow=open;fontSize=15;" edge="1" parent="1" source="2Wsa2_Q0UxNCW_VWMhjz-14" target="2Wsa2_Q0UxNCW_VWMhjz-12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2Wsa2_Q0UxNCW_VWMhjz-20" value="manages GameBoard(s): setCellSize(), redraw(), getControlPanel()" style="endArrow=none;startArrow=diamondThin;startFill=0;fontSize=15;" edge="1" parent="1" source="2Wsa2_Q0UxNCW_VWMhjz-12" target="2Wsa2_Q0UxNCW_VWMhjz-15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2Wsa2_Q0UxNCW_VWMhjz-21" value="accesses ScoreManager: addScore(), getTopScores()" style="endArrow=none;startArrow=diamondThin;startFill=0;fontSize=15;" edge="1" parent="1" source="2Wsa2_Q0UxNCW_VWMhjz-12" target="2Wsa2_Q0UxNCW_VWMhjz-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2Wsa2_Q0UxNCW_VWMhjz-22" value="controls music/sound: toggleMusic(), toggleSound()" style="endArrow=open;fontSize=15;" edge="1" parent="1" source="2Wsa2_Q0UxNCW_VWMhjz-12" target="2Wsa2_Q0UxNCW_VWMhjz-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2Wsa2_Q0UxNCW_VWMhjz-23" value="shows/hides overlay: setVisible(), setOnYes(), setOnNo()" style="endArrow=none;startArrow=diamond;startFill=1;fontSize=15;" edge="1" parent="1" source="2Wsa2_Q0UxNCW_VWMhjz-12" target="2Wsa2_Q0UxNCW_VWMhjz-18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -2,11 +2,6 @@ package logic;
 
 import java.util.Random;
 
-/**
- * Factory class to create Tetrominoes.
- * Demonstrates SRP (only responsible for creating Tetrominoes)
- * and Factory pattern.
- */
 public class TetrominoFactory {
 
     private static final Random random = new Random();
@@ -19,8 +14,4 @@ public class TetrominoFactory {
         return new Tetromino(values[random.nextInt(values.length)]);
     }
 
-    /**
-     * Optional: Bag system to ensure each type appears once before repeating.
-     * Could be extended later (demonstrates OCP).
-     */
 }

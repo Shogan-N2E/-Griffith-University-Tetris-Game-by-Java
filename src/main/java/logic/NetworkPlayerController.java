@@ -6,12 +6,6 @@ import networking.ExternalController;
 import networking.OpMove;
 import networking.PureGame;
 
-/**
- * NetworkPlayerController
- *
- * Extends AIPlayerController but fetches moves from a remote server
- * and executes them step-by-step.
- */
 public class NetworkPlayerController extends AIPlayerController {
 
     private final Game gameRef;
