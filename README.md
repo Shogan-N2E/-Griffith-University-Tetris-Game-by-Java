@@ -56,10 +56,10 @@ The game demonstrates object-oriented design, scene management, and user input h
     - SPACE — Soft drop: move the tetromino downward faster without instantly locking it
     - W — Rotate the tetromino clockwise
     
-   3. Global keys
-    - P key — Pause or resume the game
-    - M key — Toggle background music on/off
-    - S key — Toggle sound effect on/off
+   3. Global keys:
+      P key — Pause or resume the game; 
+      M key — Toggle background music on/off; 
+      S key — Toggle sound effect on/off.
    
     The game ends when blocks stack to the top of the grid.
 
