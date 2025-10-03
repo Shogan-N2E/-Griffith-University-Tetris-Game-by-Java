@@ -228,28 +228,6 @@ public class GameBoard {
         exitOverlay.setVisible(false);
     }
 
-
-
-    public void onGameOver() {
-        setActive(false);
-
-        int playerIndex = getPlayerIndex();
-        if (scoreManager.isTopScore(playerIndex)) {
-            Score.ScoreConfig config = new Score.ScoreConfig(
-                    getCols(), getRows(),
-                    scoreManager.getInitialLevel(playerIndex),
-                    switch (game.getPlayerType(playerIndex)) {
-                        case "AI" -> 1;
-                        case "External" -> 2;
-                        default -> 0;
-                    },
-                    playerIndex
-            );
-            ScoreDialog dialog = new ScoreDialog(scoreManager, playerIndex, config);
-            dialog.showAndWait();
-        }
-    }
-
     private void enableExitDrag() {
         final Delta dragDelta = new Delta();
         exitOverlay.setOnMousePressed(e -> {

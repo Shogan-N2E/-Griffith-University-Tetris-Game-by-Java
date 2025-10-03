@@ -9,17 +9,17 @@ package util;
 
 // PlayerType.java
 public enum PlayerType {
-    HUMAN,  // Controlled by keyboard
+    Human,  // Controlled by keyboard
     AI,     // Controlled by the AI logic
-    EXTERNAL; // Controlled via the network server (TetrisServer.jar)
+    External; // Controlled via the network server (TetrisServer.jar)
 
     // You can add a toString() method for better display if needed
     @Override
     public String toString() {
         switch (this) {
-            case HUMAN: return "Human";
+            case Human: return "Human";
             case AI: return "AI";
-            case EXTERNAL: return "External";
+            case External: return "External";
             default: throw new IllegalArgumentException();
         }
     }

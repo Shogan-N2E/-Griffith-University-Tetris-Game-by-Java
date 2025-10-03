@@ -275,13 +275,18 @@ public class Game {
         if (audio.isSoundOn()) audio.playGameOver();
 
         // Check top score
+        int playerTypeCode = switch (playerTypes[playerIndex].toLowerCase()) {
+            case "human" -> 0;
+            case "ai" -> 1;
+            case "external" -> 2;
+            default -> 0;
+        };
         if (!scoreDialogShown[playerIndex] && scoreManager.isTopScore(playerIndex)) {
             Score.ScoreConfig scoreConfig = new Score.ScoreConfig(
                     config.getFieldWidth(),
                     config.getFieldHeight(),
                     scoreManager.getInitialLevel(playerIndex),
-                    playerTypes[playerIndex].equals("Human") ? 0 :
-                            playerTypes[playerIndex].equals("AI") ? 1 : 2,
+                    playerTypeCode,
                     numPlayers == 1 ? 0 : 1
             );
 
@@ -371,15 +376,24 @@ public class Game {
             boolean isTop = scoreManager.isTopScore(i);
 
             if (!scoreDialogShown[i] && score > 0 && isTop) {
-                ScoreDialog dialog = new ScoreDialog(scoreManager, i,
-                        new Score.ScoreConfig(
-                                config.getCols(),
-                                config.getRows(),
-                                scoreManager.getInitialLevel(i),
-                                getPlayerType(i).equalsIgnoreCase("Human") ? 0 : 1,
-                                getNumPlayers() == 1 ? 0 : 1
-                        )
+                int playerTypeCode;
+
+                String type = getPlayerType(i);
+
+                if ("Human".equalsIgnoreCase(type)) playerTypeCode = 0;
+                else if ("AI".equalsIgnoreCase(type)) playerTypeCode = 1;
+                else if ("External".equalsIgnoreCase(type)) playerTypeCode = 2;
+                else playerTypeCode = 0; // fallback
+
+                Score.ScoreConfig configObj = new Score.ScoreConfig(
+                        config.getCols(),
+                        config.getRows(),
+                        scoreManager.getInitialLevel(i),
+                        playerTypeCode,
+                        getNumPlayers() == 1 ? 0 : 1
                 );
+
+                ScoreDialog dialog = new ScoreDialog(scoreManager, i, configObj);
                 dialog.showAndWait();
                 markScoreDialogShown(i);
             }

@@ -23,6 +23,17 @@
       }
     },
     {
+      "name": "External",
+      "score": 100,
+      "config": {
+        "fieldWidth": 5,
+        "fieldHeight": 15,
+        "initLevel": 8,
+        "playerType": 2,
+        "playMode": 0
+      }
+    },
+    {
       "name": "leia",
       "score": 0,
       "config": {

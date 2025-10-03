@@ -1,7 +1,7 @@
 {
-  "fieldWidth": 15,
-  "fieldHeight": 30,
-  "initialLevel": 1,
+  "fieldWidth": 5,
+  "fieldHeight": 15,
+  "initialLevel": 8,
   "playerOneType": "External",
   "playerTwoType": "Disabled (Extend Mode Off)",
   "musicOn": true,
