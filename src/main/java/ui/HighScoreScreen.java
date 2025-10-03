@@ -10,7 +10,8 @@ import javafx.application.Platform;
 import logic.Score;
 import logic.ScoreManager;
 
-import java.util.Collections;
+import java.util.Comparator;
+import java.util.stream.Collectors;
 import java.util.List;
 
 public class HighScoreScreen extends ScreenBase {
@@ -120,9 +121,13 @@ public class HighScoreScreen extends ScreenBase {
     }
 
     public void loadScores() {
-        topScores = scoreManager.getHighScores();
-        Collections.sort(topScores, (a, b) -> Integer.compare(b.getScore(), a.getScore()));
+        topScores = scoreManager.getHighScores().stream()
+                .sorted(Comparator.comparingInt(Score::getScore)
+                        .reversed() // primary: descending score
+                        .thenComparing(Score::getName)) // tie-breaker: alphabetical order
+                .collect(Collectors.toList());
     }
+
 
     public void refreshScores() {
         // Clear old rows except header
