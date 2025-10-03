@@ -38,21 +38,29 @@ The game demonstrates object-oriented design, scene management, and user input h
 
 ## How to Play
 
-    The following keyboard controls are used to interact with the game during active gameplay:
+   AI and External type:
+      - AI control the game play.
+   Human type:
+    - The following keyboard controls are used to interact with the game during active gameplay:
+   1. Single player or player 1 in 2-player mode:
 
     - Left Arrow (←) — Move the falling tetromino one block to the left
     - Right Arrow (→) — Move the falling tetromino one block to the right
     - Down Arrow (↓) — Soft drop: move the tetromino downward faster without instantly locking it
     - Up Arrow (↑) — Rotate the tetromino clockwise
-    - Z key — Rotate the tetromino counter-clockwise (if supported)
-    - Spacebar — Hard drop: instantly drop the tetromino to the bottom and lock it
-    - P key — Pause or resume the game
-    - ESC key — Open the in-game pause menu or return to main menu
-    - M key — Toggle background music on/off
-    - + / - key — Increase or decrease game volume
-    - F11 key — Toggle fullscreen mode
-    - Enter key — Confirm selection in menu screens
 
+   2. player 2 in 2-player mode:
+
+    - A — Move the falling tetromino one block to the left
+    - D — Move the falling tetromino one block to the right
+    - SPACE — Soft drop: move the tetromino downward faster without instantly locking it
+    - W — Rotate the tetromino clockwise
+    
+   3. Global keys
+    - P key — Pause or resume the game
+    - M key — Toggle background music on/off
+    - S key — Toggle sound effect on/off
+   
     The game ends when blocks stack to the top of the grid.
 
 ## Architecture Overview
@@ -90,10 +98,10 @@ If you wish to contribute:
 
     - Zhongyue Qiu: UI design, main screen, configuration screens, styling
 
-    - Hogeun Shin: Gameplay UI, pause overlay, score display
+    - Hogeun Shin: Gameplay UI, pause overlay, score display, networking
 
     - Alexander Costello: Game logic, Tetromino implementation, high score screen
 
-    - Yibo Zhang: Input handling, demo video, documentation
+    - Yibo Zhang: Persistance, documentation
 
 Thank you for trying out our Tetris game! Enjoy playing.
